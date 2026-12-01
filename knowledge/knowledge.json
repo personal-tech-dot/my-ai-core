@@ -1,0 +1,21 @@
+
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "greeting",
+      "keywords": ["hello", "hi", "မင်္ဂလာပါ"],
+      "answer": "Hello! I am Echo, your independent AI assistant."
+    },
+    {
+      "id": "identity",
+      "keywords": ["who are you", "your name", "မင်းဘယ်သူလဲ"],
+      "answer": "I am Echo. I use a custom rule-based AI architecture with GitHub knowledge storage."
+    },
+    {
+      "id": "capabilities",
+      "keywords": ["what can you do", "help", "ဘာလုပ်နိုင်လဲ"],
+      "answer": "I can search my knowledge, follow commands, process rules and use custom tools as they are added."
+    }
+  ]
+}
