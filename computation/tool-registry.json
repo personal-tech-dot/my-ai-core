@@ -1,0 +1,40 @@
+{
+  "version": "0.1.0",
+  "execution_model": "github-actions-dispatch",
+  "operations": [
+    {
+      "name": "sum",
+      "description": "Sum a list of finite numbers",
+      "input": {
+        "numbers": "number[]"
+      }
+    },
+    {
+      "name": "mean",
+      "description": "Calculate arithmetic mean",
+      "input": {
+        "numbers": "number[]"
+      }
+    },
+    {
+      "name": "sort_numbers",
+      "description": "Sort finite numbers ascending",
+      "input": {
+        "numbers": "number[]"
+      }
+    },
+    {
+      "name": "text_stats",
+      "description": "Count characters, words and lines",
+      "input": {
+        "text": "string"
+      }
+    }
+  ],
+  "policy": {
+    "allow_dynamic_code": false,
+    "allow_shell": false,
+    "max_numbers": 1000,
+    "max_text_length": 10000
+  }
+}
