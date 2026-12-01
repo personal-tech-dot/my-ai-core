@@ -1,0 +1,14 @@
+{
+  "title": "Science reasoning guidance",
+  "version": "0.1.0",
+  "entries": [
+    {
+      "topic": "hypothesis_testing",
+      "content": "A hypothesis should make testable predictions, identify measurable variables, and be compared with alternative explanations."
+    },
+    {
+      "topic": "magnetism",
+      "content": "Magnetic fields interact with moving electric charges, magnetic materials, and electromagnetic systems. Claims about large-scale biological or hidden-realm effects require independent measurable evidence."
+    }
+  ]
+}

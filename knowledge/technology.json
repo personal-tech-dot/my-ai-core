@@ -1,0 +1,14 @@
+{
+  "title": "Technology knowledge",
+  "version": "0.1.0",
+  "entries": [
+    {
+      "topic": "language_models",
+      "content": "A language model performs inference using learned parameters. A repository can provide prompts, reference data, tool specifications and code, but storing those files does not itself provide model inference."
+    },
+    {
+      "topic": "github_actions",
+      "content": "GitHub Actions runs event-triggered jobs. It is suitable for bounded asynchronous tasks, builds and scheduled jobs, not as a persistent always-on inference server."
+    }
+  ]
+}
