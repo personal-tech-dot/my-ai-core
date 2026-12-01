@@ -1,0 +1,6 @@
+{
+  "sum": "numbers -> total",
+  "mean": "numbers -> arithmetic mean",
+  "sort_numbers": "numbers -> ascending array",
+  "text_stats": "text -> character_count, word_count, line_count"
+}
