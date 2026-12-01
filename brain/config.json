@@ -1,0 +1,38 @@
+{
+  "name": "My AI Assistant",
+  "version": "0.1.0",
+  "default_language": "en",
+  "provider": {
+    "name": "openai",
+    "model_env": "OPENAI_MODEL",
+    "api_key_env": "OPENAI_API_KEY",
+    "default_model": "gpt-4.1-mini",
+    "api_style": "responses"
+  },
+  "github": {
+    "owner_env": "GITHUB_OWNER",
+    "repo_env": "GITHUB_REPO",
+    "ref_env": "GITHUB_REF",
+    "token_env": "GITHUB_TOKEN"
+  },
+  "routing": {
+    "direct_commands_first": true,
+    "normal_messages_to_ai": true,
+    "ai_commands": [
+      "/ai",
+      "/ask",
+      "/search"
+    ],
+    "computation_command": "/compute"
+  },
+  "safety": {
+    "execute_repository_code_dynamically": false,
+    "allow_arbitrary_shell": false,
+    "allowed_computation_operations": [
+      "sum",
+      "mean",
+      "sort_numbers",
+      "text_stats"
+    ]
+  }
+}
