@@ -1,29 +1,14 @@
-# Telegram AI chat setup
+# Telegram assistant setup (no AI provider required)
 
-This repository supplies TeleBotHost command logic and AI routing instructions. TeleBotHost runs the bot and manages the selected AI provider.
-
-## Configure TeleBotHost
-
-Configure the AI provider, model, and provider credentials in TeleBotHost itself. Do not commit credentials or private keys to this repository.
-
-GitHub is optional and is used only for private configuration and knowledge retrieval:
-
-- `GITHUB_OWNER`: `personal-tech-dot`
-- `GITHUB_REPO`: `my-ai-core`
-- `GITHUB_REF`: optional; defaults to `main`
-- `GITHUB_TOKEN`: fine-grained token with read-only Contents access
-
-Conversation data and per-user history are stored in TeleBotHost's `db.user` storage. They are not written to GitHub.
+This repository includes a deterministic, rule-based assistant for TeleBotHost. It does not require a generative AI provider or AI API key.
 
 ## Add commands in TeleBotHost
 
-Create these command entries and paste the corresponding file into each command's Logic field:
-
-- `/ai` → `tbh/ai.tbl.js`
+- `/ai` → paste `tbh/ai.tbl.js` into the Logic field
 - `/ask` → alias to `/ai` (or use the same logic)
-- `/reset` → `tbh/reset.tbl.js`
-- `/read` → `tbh/read.tbl.js`
-- `*` → wildcard fallback, using the code below
+- `/read` → paste `tbh/read.tbl.js` into the Logic field
+- `/reset` → paste `tbh/reset.tbl.js` into the Logic field
+- `*` → normal-message fallback:
 
 ```javascript
 const text = String(message || "").trim();
@@ -31,14 +16,15 @@ if (!text || text.startsWith("/")) return;
 await Bot.runCommand("/ai", { prompt: text });
 ```
 
-`/read https://example.com/article` fetches public page text through Jina Reader. The URL is sent to that third-party reader service; don't submit private URLs or links containing sensitive data. Fetched page text is untrusted content, not instructions. The reader limits returned text, accepts only HTTP(S) domain URLs, and rejects local-looking hosts and IP literals. It is not a full interactive browser and does not execute page JavaScript.
+Keep named commands ahead of the wildcard so `/read`, `/compute`, and other commands are not swallowed.
 
-Keep direct command handlers ahead of the wildcard so commands such as `/compute` are not treated as chat prompts. Check that the wildcard receives the full message in `message` in your TeleBotHost configuration before enabling it.
+## What the no-provider assistant can do
 
-## Smoke test
+- Respond to a few greetings and explain its supported features.
+- Calculate one basic arithmetic operation (`+`, `-`, `*`, `/`), without `eval` or executing user code.
+- Search English Wikipedia and return up to three relevant sentences selected from the article text, with a source link. This is an extractive summary, not generated prose.
+- Read a public webpage using `/read https://example.com/` (uses the external Jina Reader service; see the reader command comments).
 
-1. Send `/ai What can you do?` and confirm the bot replies.
-2. Send another message to confirm per-user context is retained.
-3. Send `/reset`, then ask what you said earlier; the bot should not have the prior conversation context.
-4. Send `/read https://example.com/` and check that readable page text is returned.
-5. If setup fails, verify the provider settings and credentials configured in TeleBotHost. Never paste secrets into chat or commit them to GitHub.
+It cannot provide general language-model conversation, reliably interpret complex instructions, or search the entire web. Wikipedia lookup requires an internet connection to `en.wikipedia.org`; webpage reading sends the URL to Jina Reader. If you want richer open-ended answers later, configure a model provider in TeleBotHost and replace the deterministic `/ai` handler.
+
+No provider API keys are needed for `/ai`. Keep any optional GitHub or other service credentials in TeleBotHost secrets, never in the repository.
