@@ -1,0 +1,19 @@
+{
+  "tools": [
+    {
+      "name": "calculator",
+      "engine": "tools_caller",
+      "enabled": true
+    },
+    {
+      "name": "text_stats",
+      "engine": "tools_caller",
+      "enabled": true
+    },
+    {
+      "name": "help",
+      "engine": "tools_caller",
+      "enabled": true
+    }
+  ]
+}
