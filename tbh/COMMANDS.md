@@ -12,6 +12,7 @@ Create the following command entries. For logic-based commands, paste the matchi
 | `/reset` | Clear this user's AI conversation history | `reset.tbl.js` |
 | `/ai` | TeleBotHost AI chat | `ai.tbl.js` |
 | `/ask` | Alias of `/ai` | — |
+| `/read` | Read a public webpage as text | `read.tbl.js` |
 | `/search` | AI/search handler | Add after search tool implementation |
 | `/ghstatus` | GitHub config connection test | `ghstatus.tbl.js` |
 | `/compute` | Dispatch a GitHub Actions computation | `compute.tbl.js` |
