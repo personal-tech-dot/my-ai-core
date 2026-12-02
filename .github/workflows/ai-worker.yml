@@ -1,10 +1,16 @@
 name: AI Worker
 
 on:
-  repository_dispatch:
-    types: [ai_request]
-
   workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Job ID (8–80 letters, numbers, underscores, or hyphens)"
+        required: true
+        type: string
+      prompt:
+        description: "Prompt for the AI worker"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -12,7 +18,6 @@ permissions:
 jobs:
   process:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,4 +28,17 @@ jobs:
           python-version: "3.12"
 
       - name: Run AI Worker
+        env:
+          AI_JOB_ID: ${{ inputs.job_id }}
+          AI_PROMPT: ${{ inputs.prompt }}
         run: python ai/worker.py
+
+      - name: Commit result
+        env:
+          AI_JOB_ID: ${{ inputs.job_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "data/jobs/${AI_JOB_ID}.json"
+          git diff --cached --quiet || git commit -m "Add AI result ${AI_JOB_ID}"
+          git push
