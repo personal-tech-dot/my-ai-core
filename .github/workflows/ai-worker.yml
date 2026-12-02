@@ -29,3 +29,13 @@ jobs:
           AI_PROMPT: ${{ github.event.client_payload.prompt }}
           AI_CHAT_ID: ${{ github.event.client_payload.chat_id }}
         run: python ai/worker.py
+
+
+      - name: Save AI Result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/jobs/
+          git diff --cached --quiet || git commit -m "Save AI job result"
+          git push
+
