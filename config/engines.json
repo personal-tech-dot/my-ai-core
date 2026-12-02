@@ -1,0 +1,47 @@
+{
+  "intent": {
+    "enabled": true
+  },
+  "tools_caller": {
+    "enabled": true
+  },
+  "response": {
+    "enabled": true
+  },
+  "language": {
+    "enabled": false
+  },
+  "reasoning": {
+    "enabled": false
+  },
+  "planner": {
+    "enabled": false
+  },
+  "memory": {
+    "enabled": false
+  },
+  "knowledge": {
+    "enabled": false
+  },
+  "network": {
+    "enabled": false
+  },
+  "reader": {
+    "enabled": false
+  },
+  "parser": {
+    "enabled": false
+  },
+  "summarizer": {
+    "enabled": false
+  },
+  "translator": {
+    "enabled": false
+  },
+  "telegram_reader": {
+    "enabled": false
+  },
+  "learning": {
+    "enabled": false
+  }
+}
