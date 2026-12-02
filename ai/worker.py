@@ -1,27 +1,33 @@
-"""GitHub Actions entry point. Writes a result JSON file for the TBH client."""
-import json
+
 import os
-import re
+import sys
+import json
 from datetime import datetime, timezone
-from pathlib import Path
+
+# Add repository root to Python path
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
 from ai.engine import answer
 
-job_id = os.environ.get("AI_JOB_ID", "").strip()
+job_id = os.environ.get("AI_JOB_ID", "manual_test")
 prompt = os.environ.get("AI_PROMPT", "")
 
-if not re.fullmatch(r"[A-Za-z0-9_-]{8,80}", job_id):
-    raise SystemExit("Invalid job ID.")
-if len(prompt) > 4000:
-    raise SystemExit("Prompt exceeds 4,000 characters.")
+if not prompt:
+    prompt = "Hello, test AI worker"
 
-result = {
+result = answer(prompt)
+
+output = {
     "job_id": job_id,
     "status": "completed",
     "created_at": datetime.now(timezone.utc).isoformat(),
-    **answer(prompt),
+    **result
 }
 
-target = Path("data/jobs") / f"{job_id}.json"
-target.parent.mkdir(parents=True, exist_ok=True)
-target.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-print(f"Completed job {job_id} using {result['engine']}")
+os.makedirs("data/jobs", exist_ok=True)
+
+with open(f"data/jobs/{job_id}.json", "w", encoding="utf-8") as file:
+    json.dump(output, file, ensure_ascii=False, indent=2)
+
+print(json.dumps(output, ensure_ascii=False, indent=2))
