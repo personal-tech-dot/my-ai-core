@@ -39,3 +39,42 @@ jobs:
           git diff --cached --quiet || git commit -m "Save AI job result"
           git push
 
+
+          
+      - name: Send Result to TBH
+        if: github.event_name == 'repository_dispatch'
+        env:
+          CALLBACK_URL: ${{ secrets.TBH_CALLBACK_URL }}
+          JOB_ID: ${{ github.event.client_payload.job_id }}
+          CHAT_ID: ${{ github.event.client_payload.chat_id }}
+        run: |
+          FILE="data/jobs/${JOB_ID}.json"
+
+          if [ ! -f "$FILE" ]; then
+            echo "Result file not found: $FILE"
+            exit 1
+          fi
+
+          RESPONSE=$(jq -r '.response // empty' "$FILE")
+
+          if [ -z "$RESPONSE" ]; then
+            echo "AI response is empty"
+            exit 1
+          fi
+
+          jq -n \
+            --arg job_id "$JOB_ID" \
+            --arg chat_id "$CHAT_ID" \
+            --arg response "$RESPONSE" \
+            '{
+              job_id: $job_id,
+              chat_id: $chat_id,
+              status: "completed",
+              response: $response
+            }' > callback.json
+
+          curl -fS -X POST "$CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+            --data-binary @callback.json
+
+
