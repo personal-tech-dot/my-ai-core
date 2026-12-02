@@ -40,7 +40,10 @@ jobs:
           git push
 
 
-          
+        
+
+
+            
       - name: Send Result to TBH
         if: github.event_name == 'repository_dispatch'
         env:
@@ -55,10 +58,10 @@ jobs:
             exit 1
           fi
 
-          RESPONSE=$(jq -r '.response // empty' "$FILE")
+          RESPONSE=$(jq -r '.answer // .response // empty' "$FILE")
 
           if [ -z "$RESPONSE" ]; then
-            echo "AI response is empty"
+            echo "AI answer is empty"
             exit 1
           fi
 
@@ -76,5 +79,10 @@ jobs:
           curl -fS -X POST "$CALLBACK_URL" \
             -H "Content-Type: application/json" \
             --data-binary @callback.json
+
+
+
+  
+
 
 
