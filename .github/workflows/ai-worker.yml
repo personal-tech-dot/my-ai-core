@@ -41,9 +41,6 @@ jobs:
 
 
         
-
-
-            
       - name: Send Result to TBH
         if: github.event_name == 'repository_dispatch'
         env:
@@ -53,24 +50,9 @@ jobs:
         run: |
           set -e
 
-          if [ -z "$CALLBACK_URL" ]; then
-            echo "ERROR: TBH_CALLBACK_URL secret is empty or missing"
-            exit 1
-          fi
-
           FILE="data/jobs/${JOB_ID}.json"
 
-          if [ ! -f "$FILE" ]; then
-            echo "Result file not found: $FILE"
-            exit 1
-          fi
-
           RESPONSE=$(jq -r '.answer // .response // empty' "$FILE")
-
-          if [ -z "$RESPONSE" ]; then
-            echo "AI answer is empty"
-            exit 1
-          fi
 
           jq -n \
             --arg job_id "$JOB_ID" \
@@ -83,16 +65,12 @@ jobs:
               response: $response
             }' > callback.json
 
-          
-
-
           HTTP_CODE=$(curl -sS -o callback_response.txt -w "%{http_code}" \
             -X POST "$CALLBACK_URL" \
             -H "Content-Type: application/json" \
-          --data-binary @callback.json)
+            --data-binary @callback.json)
 
           echo "TBH callback HTTP status: $HTTP_CODE"
-           cat callback_response.txt
+          cat callback_response.txt
 
           test "$HTTP_CODE" -ge 200 && test "$HTTP_CODE" -lt 300
-
