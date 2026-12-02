@@ -87,12 +87,12 @@ jobs:
 
 
           HTTP_CODE=$(curl -sS -o callback_response.txt -w "%{http_code}" \
-  -X POST "$CALLBACK_URL" \
-  -H "Content-Type: application/json" \
-  --data-binary @callback.json)
+            -X POST "$CALLBACK_URL" \
+            -H "Content-Type: application/json" \
+         --data-binary @callback.json)
 
-echo "TBH callback HTTP status: $HTTP_CODE"
-cat callback_response.txt
+         echo "TBH callback HTTP status: $HTTP_CODE"
+         cat callback_response.txt
 
-test "$HTTP_CODE" -ge 200 && test "$HTTP_CODE" -lt 300
+         test "$HTTP_CODE" -ge 200 && test "$HTTP_CODE" -lt 300
 
