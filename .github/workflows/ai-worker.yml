@@ -3,21 +3,18 @@ name: AI Worker
 
 on:
   repository_dispatch:
-    types: [ai_request]
+    types:
+      - ai_request
 
 permissions:
-  contents: read
-
-concurrency:
-  group: ai-${{ github.event.client_payload.job_id }}
-  cancel-in-progress: false
+  contents: write
 
 jobs:
   process:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Python
@@ -26,54 +23,8 @@ jobs:
           python-version: "3.12"
 
       - name: Run AI Worker
-        id: worker
         env:
           AI_JOB_ID: ${{ github.event.client_payload.job_id }}
           AI_PROMPT: ${{ github.event.client_payload.prompt }}
+          AI_CHAT_ID: ${{ github.event.client_payload.chat_id }}
         run: python ai/worker.py
-
-      - name: Send result to TBH
-        if: always()
-        env:
-          CHAT_ID: ${{ github.event.client_payload.chat_id }}
-          JOB_ID: ${{ github.event.client_payload.job_id }}
-          CALLBACK_URL: ${{ secrets.TBH_CALLBACK_URL }}
-          WORKER_OUTCOME: ${{ steps.worker.outcome }}
-        run: |
-          python - <<'PY'
-          import json, os, urllib.request
-          from pathlib import Path
-
-          job_id = os.environ["JOB_ID"]
-          result_file = Path("data/jobs") / f"{job_id}.json"
-
-          if os.environ["WORKER_OUTCOME"] == "success" and result_file.exists():
-              result = json.loads(result_file.read_text(encoding="utf-8"))
-              payload = {
-                  "job_id": job_id,
-                  "chat_id": os.environ["CHAT_ID"],
-                  "status": "completed",
-                  "response": result.get("response", "No response")
-              }
-          else:
-              payload = {
-                  "job_id": job_id,
-                  "chat_id": os.environ["CHAT_ID"],
-                  "status": "failed",
-                  "error": "GitHub AI Worker failed. Check Actions logs."
-              }
-
-          url = os.environ["CALLBACK_URL"]
-          if not url:
-              raise SystemExit("TBH_CALLBACK_URL is missing")
-
-          req = urllib.request.Request(
-              url,
-              data=json.dumps(payload).encode("utf-8"),
-              headers={"Content-Type": "application/json"},
-              method="POST"
-          )
-
-          with urllib.request.urlopen(req, timeout=30) as response:
-              print("TBH callback status:", response.status)
-          PY
