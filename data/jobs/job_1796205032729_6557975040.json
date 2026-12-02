@@ -1,0 +1,7 @@
+{
+  "job_id": "job_1796205032729_6557975040",
+  "status": "completed",
+  "created_at": "2026-12-02T09:50:43.588237+00:00",
+  "answer": "I am the first my-ai-core prototype. I can respond to basic greetings and calculate arithmetic expressions. My reasoning and language engines are still under development.",
+  "engine": "rule-based-v1"
+}
