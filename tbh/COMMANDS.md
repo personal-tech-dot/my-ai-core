@@ -10,7 +10,7 @@ Create the following command entries. For logic-based commands, paste the matchi
 | `/about` | Static answer | — |
 | `/status` | Existing bot status logic | — |
 | `/reset` | Clear this user's AI conversation history | `reset.tbl.js` |
-| `/ai` | OpenAI Responses API chat | `ai.tbl.js` |
+| `/ai` | TeleBotHost AI chat | `ai.tbl.js` |
 | `/ask` | Alias of `/ai` | — |
 | `/search` | AI/search handler | Add after search tool implementation |
 | `/ghstatus` | GitHub config connection test | `ghstatus.tbl.js` |
@@ -26,4 +26,4 @@ if (!text || text.startsWith("/")) return;
 await Bot.runCommand("/ai", { prompt: text });
 ```
 
-TBL matches named commands before `*`. `message` is the full incoming text; `params` is only the text after a named command. Keep direct command handlers ahead of the wildcard so slash commands are not swallowed. For setup and required environment variables, see `AI_SETUP.md`.
+TBL matches named commands before `*`. `message` is the full incoming text; `params` is only the text after a named command. Keep direct command handlers ahead of the wildcard so slash commands are not swallowed. For setup and provider configuration, see `AI_SETUP.md`.
