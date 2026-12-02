@@ -1,23 +1,21 @@
+
 name: AI Worker
 
 on:
-  workflow_dispatch:
-    inputs:
-      job_id:
-        description: "Job ID (8–80 letters, numbers, underscores, or hyphens)"
-        required: true
-        type: string
-      prompt:
-        description: "Prompt for the AI worker"
-        required: true
-        type: string
+  repository_dispatch:
+    types: [ai_request]
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ai-${{ github.event.client_payload.job_id }}
+  cancel-in-progress: false
 
 jobs:
   process:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,17 +26,54 @@ jobs:
           python-version: "3.12"
 
       - name: Run AI Worker
+        id: worker
         env:
-          AI_JOB_ID: ${{ inputs.job_id }}
-          AI_PROMPT: ${{ inputs.prompt }}
+          AI_JOB_ID: ${{ github.event.client_payload.job_id }}
+          AI_PROMPT: ${{ github.event.client_payload.prompt }}
         run: python ai/worker.py
 
-      - name: Commit result
+      - name: Send result to TBH
+        if: always()
         env:
-          AI_JOB_ID: ${{ inputs.job_id }}
+          CHAT_ID: ${{ github.event.client_payload.chat_id }}
+          JOB_ID: ${{ github.event.client_payload.job_id }}
+          CALLBACK_URL: ${{ secrets.TBH_CALLBACK_URL }}
+          WORKER_OUTCOME: ${{ steps.worker.outcome }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "data/jobs/${AI_JOB_ID}.json"
-          git diff --cached --quiet || git commit -m "Add AI result ${AI_JOB_ID}"
-          git push
+          python - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+
+          job_id = os.environ["JOB_ID"]
+          result_file = Path("data/jobs") / f"{job_id}.json"
+
+          if os.environ["WORKER_OUTCOME"] == "success" and result_file.exists():
+              result = json.loads(result_file.read_text(encoding="utf-8"))
+              payload = {
+                  "job_id": job_id,
+                  "chat_id": os.environ["CHAT_ID"],
+                  "status": "completed",
+                  "response": result.get("response", "No response")
+              }
+          else:
+              payload = {
+                  "job_id": job_id,
+                  "chat_id": os.environ["CHAT_ID"],
+                  "status": "failed",
+                  "error": "GitHub AI Worker failed. Check Actions logs."
+              }
+
+          url = os.environ["CALLBACK_URL"]
+          if not url:
+              raise SystemExit("TBH_CALLBACK_URL is missing")
+
+          req = urllib.request.Request(
+              url,
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST"
+          )
+
+          with urllib.request.urlopen(req, timeout=30) as response:
+              print("TBH callback status:", response.status)
+          PY
