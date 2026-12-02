@@ -28,3 +28,5 @@ jobs:
           AI_PROMPT: ${{ github.event.client_payload.prompt }}
           AI_CHAT_ID: ${{ github.event.client_payload.chat_id }}
         run: python ai/worker.py
+
+          workflow_dispatch:
