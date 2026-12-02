@@ -1,1 +1,26 @@
+name: AI Worker
 
+on:
+  repository_dispatch:
+    types: [ai_request]
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run AI Worker
+        run: python ai/worker.py
