@@ -1,0 +1,49 @@
+// TBH command: /airesult
+// Logic field.
+const jobId = String(params || "").trim().split(/\s+/)[0];
+if (!/^[A-Za-z0-9_-]{8,80}$/.test(jobId)) {
+  Bot.sendMessage("Usage: /airesult JOB_ID");
+  return;
+}
+
+const token = process.env.GH_TOKEN;
+const owner = process.env.GITHUB_OWNER;
+const repo = process.env.GITHUB_REPO;
+const ref = process.env.GITHUB_REF || "main";
+if (!token || !owner || !repo) {
+  Bot.sendMessage("GitHub configuration missing. Check TBH ENV.");
+  return;
+}
+
+const url = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" +
+  encodeURIComponent(repo) + "/contents/data/jobs/" + encodeURIComponent(jobId) +
+  ".json?ref=" + encodeURIComponent(ref);
+
+const res = await HTTP.get(url, {
+  headers: {
+    "Authorization": "Bearer " + token,
+    "Accept": "application/vnd.github.raw+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  },
+  timeout: 15000,
+  responseType: "text"
+});
+
+if (res.status === 404) {
+  Bot.sendMessage("Result not ready yet, or the job failed. Wait a little and try /airesult " + jobId + " again. Check GitHub Actions for failures.");
+  return;
+}
+if (!res.ok) {
+  Bot.sendMessage("Could not retrieve result (" + res.status + "). Check Contents read permission on GH_TOKEN.");
+  return;
+}
+
+let data;
+try {
+  data = typeof res.data === "string" ? JSON.parse(res.data) : res.data;
+} catch (e) {
+  Bot.sendMessage("The result file could not be parsed. Check the repository result file.");
+  return;
+}
+
+Bot.sendMessage("AI (" + (data.engine || "unknown engine") + "):\n" + (data.answer || "No answer returned."));

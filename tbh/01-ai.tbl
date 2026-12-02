@@ -1,0 +1,49 @@
+// TBH command: /ai
+// Logic field. Set GH_TOKEN, GITHUB_OWNER, GITHUB_REPO, GITHUB_REF in TBH ENV.
+const prompt = String(params || "").trim();
+if (!prompt) {
+  Bot.sendMessage("Usage: /ai your question");
+  return;
+}
+if (prompt.length > 4000) {
+  Bot.sendMessage("Request too long. Maximum 4,000 characters.");
+  return;
+}
+
+const token = process.env.GH_TOKEN;
+const owner = process.env.GITHUB_OWNER;
+const repo = process.env.GITHUB_REPO;
+const ref = process.env.GITHUB_REF || "main";
+
+if (!token || !owner || !repo) {
+  Bot.sendMessage("GitHub configuration missing. Check GH_TOKEN, GITHUB_OWNER and GITHUB_REPO in TBH ENV.");
+  return;
+}
+
+const jobId = "job_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+const url = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" +
+  encodeURIComponent(repo) + "/actions/workflows/ai-worker.yml/dispatches";
+
+const res = await HTTP.post(url, {
+  body: {
+    ref: ref,
+    inputs: {
+      job_id: jobId,
+      prompt: prompt
+    }
+  },
+  headers: {
+    "Authorization": "Bearer " + token,
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  },
+  timeout: 15000,
+  responseType: "json"
+});
+
+if (!res.ok) {
+  Bot.sendMessage("GitHub dispatch failed (" + res.status + "). Check GH_TOKEN Actions permission, repository access, workflow path and branch.");
+  return;
+}
+
+Bot.sendMessage("AI task submitted.\nJob ID: " + jobId + "\nCheck with /airesult " + jobId);

@@ -1,0 +1,28 @@
+// TBH command: /ghstatus
+const token = process.env.GH_TOKEN;
+const owner = process.env.GITHUB_OWNER;
+const repo = process.env.GITHUB_REPO;
+if (!token || !owner || !repo) {
+  Bot.sendMessage("GitHub configuration missing. Set GH_TOKEN, GITHUB_OWNER and GITHUB_REPO in TBH ENV.");
+  return;
+}
+
+const url = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" +
+  encodeURIComponent(repo);
+
+const res = await HTTP.get(url, {
+  headers: {
+    "Authorization": "Bearer " + token,
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  },
+  timeout: 12000,
+  responseType: "json"
+});
+
+if (!res.ok) {
+  Bot.sendMessage("GitHub connection failed (" + res.status + "). Check token, owner, repo and private repository access.");
+  return;
+}
+Bot.sendMessage("GitHub connected.\nRepository: " + res.data.full_name + "\nVisibility: " +
+  (res.data.private ? "Private" : "Public") + "\nDefault branch: " + res.data.default_branch);

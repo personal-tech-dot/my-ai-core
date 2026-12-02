@@ -1,0 +1,40 @@
+// TBH command: /aistatus
+// Checks whether the result JSON has been committed.
+const jobId = String(params || "").trim().split(/\s+/)[0];
+if (!/^[A-Za-z0-9_-]{8,80}$/.test(jobId)) {
+  Bot.sendMessage("Usage: /aistatus JOB_ID");
+  return;
+}
+
+const token = process.env.GH_TOKEN;
+const owner = process.env.GITHUB_OWNER;
+const repo = process.env.GITHUB_REPO;
+const ref = process.env.GITHUB_REF || "main";
+if (!token || !owner || !repo) {
+  Bot.sendMessage("GitHub configuration missing. Check TBH ENV.");
+  return;
+}
+
+const url = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" +
+  encodeURIComponent(repo) + "/contents/data/jobs/" + encodeURIComponent(jobId) +
+  ".json?ref=" + encodeURIComponent(ref);
+
+const res = await HTTP.get(url, {
+  headers: {
+    "Authorization": "Bearer " + token,
+    "Accept": "application/vnd.github.raw+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  },
+  timeout: 12000,
+  responseType: "text"
+});
+
+if (res.status === 404) {
+  Bot.sendMessage("Job " + jobId + " is still processing, or its workflow failed. Check the Actions tab in GitHub.");
+  return;
+}
+if (!res.ok) {
+  Bot.sendMessage("Status check failed (" + res.status + "). Check GH_TOKEN permissions.");
+  return;
+}
+Bot.sendMessage("Job " + jobId + " is completed. Use /airesult " + jobId);
