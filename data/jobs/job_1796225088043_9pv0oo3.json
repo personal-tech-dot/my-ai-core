@@ -1,0 +1,7 @@
+{
+  "job_id": "job_1796225088043_9pv0oo3",
+  "status": "completed",
+  "created_at": "2026-12-02T15:25:01.159794+00:00",
+  "answer": "I received your message, but this initial engine does not yet have a trained language model. I can currently handle greetings, help, and basic arithmetic. More language and reasoning capabilities will be added to my-ai-core.",
+  "engine": "rule-based-v1"
+}
