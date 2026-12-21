@@ -2,6 +2,10 @@
 import ast
 import operator
 
+from ai.engines.intent.engine import IntentEngine
+from ai.engines.response.engine import ResponseEngine
+from ai.engines.tools.engine import ToolsCallerEngine
+
 
 def safe_math(expression):
     operators = {
@@ -57,28 +61,39 @@ def answer(prompt):
     prompt = str(prompt or "").strip()
 
     if not prompt:
-        return {"response": "Please enter a message."}
-
-    if prompt.lower() in ("hi", "hello", "hey"):
-        return {"response": "Hello! How can I help you?"}
-
-    if prompt.lower() in ("help", "/help"):
         return {
-            "response": (
-                "I am my-ai-core. "
-                "I can currently handle greetings and basic arithmetic."
-            )
+            "answer": "Please enter a message.",
+            "response": "Please enter a message.",
+            "engine": "my-ai-core-modular-v1",
         }
 
-    result = safe_math(prompt)
+    if len(prompt) > 4000:
+        return {
+            "answer": "Your request is too long. Maximum is 4,000 characters.",
+            "response": "Your request is too long. Maximum is 4,000 characters.",
+            "engine": "my-ai-core-modular-v1",
+        }
 
-    if result is not None:
-        return {"response": f"Result: {result}"}
+    intent = IntentEngine().process(prompt)
+    handled = ToolsCallerEngine().process(prompt)
 
-    return {
-        "response": (
-            "Your request was received successfully, "
-            "but the language and reasoning engines "
-            "are not implemented yet."
-        )
-    }
+    if handled.get("handled"):
+        result = ResponseEngine().process(handled)
+    else:
+        text = prompt.lower()
+        if text in ("help", "/help", "what can you do?", "what can you do",
+                    "tools", "list tools", "what tools can you use"):
+            available = "calculator, text_stats, help"
+            result = ResponseEngine().process(
+                {"answer": "Available tools: " + available, "tool_used": "help"}
+            )
+        else:
+            result = ResponseEngine().process(
+                "I received your message, but this initial engine does not yet "
+                "have a trained language model. I can currently handle greetings, "
+                "help, and basic arithmetic."
+            )
+
+    result["intent"] = intent.get("intent")
+    result["response"] = result["answer"]
+    return result

@@ -14,5 +14,11 @@ class CoreTests(unittest.TestCase):
     def test_text_stats(self):
         self.assertIn("Words: 2", answer("count words: Hello world")["answer"])
 
+    def test_empty_prompt(self):
+        self.assertIn("Please enter", answer("")["answer"])
+
+    def test_calculator_rejects_division_by_zero(self):
+        self.assertIn("couldn't calculate", answer("calculate 1/0")["answer"].lower())
+
 if __name__ == "__main__":
     unittest.main()
