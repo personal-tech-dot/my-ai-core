@@ -3,11 +3,8 @@
   "version": "0.1.0",
   "default_language": "en",
   "provider": {
-    "name": "openai",
-    "model_env": "OPENAI_MODEL",
-    "api_key_env": "OPENAI_API_KEY",
-    "default_model": "gpt-4.1-mini",
-    "api_style": "responses"
+    "name": "telebot-host",
+    "configured_in": "TeleBotHost environment"
   },
   "github": {
     "owner_env": "GITHUB_OWNER",
