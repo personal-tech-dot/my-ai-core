@@ -7,6 +7,7 @@ A GitHub Actions AI worker using Anthropic for language and reasoning:
 - TeleBotHost retrieves results through the GitHub Contents API.
 
 The worker requires an `ANTHROPIC_API_KEY` GitHub Actions secret for open-ended language and reasoning requests. Greetings, help, text statistics, and safe arithmetic continue to run locally.
+For other prompts, Anthropic can call only the allow-listed `calculator`, `text_stats`, and `help` tools; tool execution is validated locally and limited to four calls per request.
 
 ## Repository layout
 

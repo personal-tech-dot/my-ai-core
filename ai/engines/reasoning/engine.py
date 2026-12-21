@@ -1,5 +1,6 @@
 from ai.infrastructure.engine_interface import BaseEngine
-from ai.infrastructure.anthropic_client import generate_text
+from ai.infrastructure.anthropic_client import generate_response
+from ai.engines.tools.engine import ANTHROPIC_TOOLS, execute_tool
 
 class ReasoningEngine(BaseEngine):
     name = "reasoning"
@@ -7,9 +8,15 @@ class ReasoningEngine(BaseEngine):
 
     def process(self, request, context=None):
         prompt = request.get("prompt", "") if isinstance(request, dict) else request
-        answer = generate_text(
+        result = generate_response(
             prompt,
             "You are a careful reasoning assistant. Analyze the problem, verify "
             "important assumptions, and give the user a concise, well-supported answer.",
+            tools=ANTHROPIC_TOOLS,
+            tool_executor=execute_tool,
         )
-        return {"answer": answer, "engine": "anthropic-reasoning"}
+        return {
+            "answer": result["text"],
+            "engine": "anthropic-reasoning",
+            "tool_used": result["tool_used"],
+        }
