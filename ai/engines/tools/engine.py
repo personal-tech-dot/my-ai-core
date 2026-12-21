@@ -85,7 +85,14 @@ class ToolsCallerEngine(BaseEngine):
                 break
         candidate = candidate.replace("×", "*").replace("÷", "/")
         if re.fullmatch(r"[0-9\s.+\-*/()%]+", candidate):
-            result = calculator({"expression": candidate})
-            return {"handled": True, "answer": result["result"], "tool_used": "calculator"}
+            try:
+                result = calculator({"expression": candidate})
+                return {"handled": True, "answer": result["result"], "tool_used": "calculator"}
+            except (ValueError, SyntaxError, ZeroDivisionError, OverflowError):
+                return {
+                    "handled": True,
+                    "answer": "I couldn't calculate that expression. Please check the arithmetic.",
+                    "tool_used": "calculator",
+                }
 
         return {"handled": False}
