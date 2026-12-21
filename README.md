@@ -1,14 +1,12 @@
 # my-ai-core — GitHub Actions AI
 
-A no-external-AI-API starter architecture:
+A GitHub Actions AI worker using Anthropic for language and reasoning:
 - TeleBotHost submits jobs through the GitHub REST API.
-- GitHub Actions runs a deterministic, rule-based Python AI worker.
+- GitHub Actions runs a Python worker with local deterministic tools and Anthropic-powered language and reasoning.
 - The worker commits one JSON result per job under `data/jobs/`.
 - TeleBotHost retrieves results through the GitHub Contents API.
 
-This is a first working AI-runtime scaffold, not a trained large language model.
-The included engine can handle basic greetings, simple help, and safe arithmetic.
-Extend `ai/engine.py` and add your own local datasets/engines over time.
+The worker requires an `ANTHROPIC_API_KEY` GitHub Actions secret for open-ended language and reasoning requests. Greetings, help, text statistics, and safe arithmetic continue to run locally.
 
 ## Repository layout
 
@@ -43,6 +41,14 @@ In repository Settings → Actions → General:
 - Workflow permissions: Read and write permissions.
 
 The workflow also declares `contents: write` explicitly.
+
+## Configure Anthropic
+
+In repository Settings → Secrets and variables → Actions:
+- Add the repository secret `ANTHROPIC_API_KEY` with an Anthropic API key.
+- Optionally add the repository variable `ANTHROPIC_MODEL` to override the default `claude-sonnet-4-5-20250929` model.
+
+The key is only passed to the worker step and is never written to job result files. Anthropic API usage may incur charges.
 
 ## 3. Configure TBH environment variables
 
@@ -97,7 +103,6 @@ A workflow failure may leave no result file. Inspect the Actions tab in GitHub f
 
 - Do not expose `GH_TOKEN`.
 - Restrict who can use `/ai` if your bot is public.
-- The starter engine does not execute arbitrary code or browse the internet.
-- This starter does not claim to be a trained neural language model.
+- The worker does not execute arbitrary code or browse the internet.
 - GitHub Actions has usage quotas, execution limits, and queue delays.
 - Result files are committed to the repository. Consider periodic cleanup once the system grows.

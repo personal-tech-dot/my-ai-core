@@ -20,7 +20,7 @@ result = answer(prompt)
 
 output = {
     "job_id": job_id,
-    "status": "completed",
+    "status": "completed" if result.get("success", True) else "failed",
     "created_at": datetime.now(timezone.utc).isoformat(),
     **result
 }

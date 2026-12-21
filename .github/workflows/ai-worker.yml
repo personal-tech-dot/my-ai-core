@@ -37,6 +37,8 @@ jobs:
           AI_JOB_ID: ${{ github.event.client_payload.job_id }}
           AI_PROMPT: ${{ github.event.client_payload.prompt }}
           AI_CHAT_ID: ${{ github.event.client_payload.chat_id }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
         run: |
           echo "Worker started:"
           date -u
@@ -63,6 +65,7 @@ jobs:
           fi
 
           RESPONSE=$(jq -r '.answer // .response // empty' "$FILE")
+          STATUS=$(jq -r '.status // "completed"' "$FILE")
 
           if [ -z "$RESPONSE" ]; then
             echo "AI response is empty."
@@ -73,11 +76,12 @@ jobs:
           jq -n \
             --arg job_id "$JOB_ID" \
             --arg chat_id "$CHAT_ID" \
+            --arg status "$STATUS" \
             --arg response "$RESPONSE" \
             '{
               job_id: $job_id,
               chat_id: $chat_id,
-              status: "completed",
+              status: $status,
               response: $response
             }' > callback.json
 

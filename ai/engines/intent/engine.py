@@ -14,8 +14,11 @@ class IntentEngine(BaseEngine):
             intent = "calculator"
         elif text.startswith(("count words:", "word count:", "text stats:")):
             intent = "text_stats"
+        elif text.startswith(("why ", "how ", "explain ", "compare ", "analyze ",
+                              "analyse ", "reason ", "solve ")):
+            intent = "reasoning"
         else:
-            intent = "unknown"
+            intent = "language"
         return {"intent": intent}
 
 def re_match_math(text):
