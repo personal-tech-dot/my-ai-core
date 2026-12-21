@@ -55,47 +55,6 @@ TOOL_REGISTRY = {
     "help": list_tools,
 }
 
-ANTHROPIC_TOOLS = [
-    {
-        "name": "calculator",
-        "description": "Evaluate a basic arithmetic expression.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"expression": {"type": "string"}},
-            "required": ["expression"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "name": "text_stats",
-        "description": "Count characters, words, and lines in supplied text.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"text": {"type": "string"}},
-            "required": ["text"],
-            "additionalProperties": False,
-        },
-    },
-    {
-        "name": "help",
-        "description": "List the tools available to this assistant.",
-        "input_schema": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": False,
-        },
-    },
-]
-
-
-def execute_tool(name, args):
-    if name not in TOOL_REGISTRY:
-        raise ValueError("Tool is not allowed: " + str(name))
-    if not isinstance(args, dict):
-        raise ValueError("Tool arguments must be an object.")
-    return TOOL_REGISTRY[name](args)
-
-
 class ToolsCallerEngine(BaseEngine):
     name = "tools_caller"
     enabled_by_default = True
@@ -111,9 +70,26 @@ class ToolsCallerEngine(BaseEngine):
             return {"handled": True, "answer": "Available tools: " + ", ".join(result["available_tools"]),
                     "tool_used": "help"}
 
-        if low.startswith(("count words:", "word count:", "text stats:")):
-            content = raw.split(":", 1)[1].strip()
-            result = text_stats({"text": content})
+        stats_match = re.match(
+            r"^(?:count words|word count|text stats)\s*:\s*(.*)$",
+            raw,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        if stats_match is None:
+            stats_match = re.match(
+                r"^(?:how many words(?: are)? in|count words in)\s*:?\s*(.+)$",
+                raw,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+        if stats_match:
+            try:
+                result = text_stats({"text": stats_match.group(1)})
+            except ValueError:
+                return {
+                    "handled": True,
+                    "answer": "Please include the text you want counted.",
+                    "tool_used": "text_stats",
+                }
             return {"handled": True, "answer": (
                 f"Text statistics:\nCharacters: {result['characters']}\n"
                 f"Words: {result['words']}\nLines: {result['lines']}"),
@@ -124,6 +100,11 @@ class ToolsCallerEngine(BaseEngine):
             if low.startswith(prefix):
                 candidate = raw[len(prefix):].strip()
                 break
+        candidate = re.sub(r"\bmultiplied by\b|\btimes\b", "*", candidate, flags=re.IGNORECASE)
+        candidate = re.sub(r"\bdivided by\b", "/", candidate, flags=re.IGNORECASE)
+        candidate = re.sub(r"\bplus\b", "+", candidate, flags=re.IGNORECASE)
+        candidate = re.sub(r"\bminus\b", "-", candidate, flags=re.IGNORECASE)
+        candidate = candidate.rstrip(" ?")
         candidate = candidate.replace("×", "*").replace("÷", "/")
         if re.fullmatch(r"[0-9\s.+\-*/()%]+", candidate):
             try:

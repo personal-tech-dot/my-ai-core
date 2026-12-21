@@ -37,8 +37,6 @@ jobs:
           AI_JOB_ID: ${{ github.event.client_payload.job_id }}
           AI_PROMPT: ${{ github.event.client_payload.prompt }}
           AI_CHAT_ID: ${{ github.event.client_payload.chat_id }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL }}
         run: |
           echo "Worker started:"
           date -u
