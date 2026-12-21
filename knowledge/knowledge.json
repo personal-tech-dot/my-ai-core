@@ -5,17 +5,17 @@
     {
       "id": "greeting",
       "keywords": ["hello", "hi", "မင်္ဂလာပါ"],
-      "answer": "Hello! I am Echo, your independent AI assistant."
+      "answer": "Hello! I am my-ai-core, your offline assistant."
     },
     {
       "id": "identity",
       "keywords": ["who are you", "your name", "မင်းဘယ်သူလဲ"],
-      "answer": "I am Echo. I use a custom rule-based AI architecture with GitHub knowledge storage."
+      "answer": "I am my-ai-core. I run locally defined tools and search a small offline knowledge base."
     },
     {
       "id": "capabilities",
       "keywords": ["what can you do", "help", "ဘာလုပ်နိုင်လဲ"],
-      "answer": "I can search my knowledge, follow commands, process rules and use custom tools as they are added."
+      "answer": "I can greet you, search local notes, calculate arithmetic and percentages, convert common units, work with dates, and process text."
     }
   ]
 }

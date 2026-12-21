@@ -21,7 +21,7 @@
     "enabled": false
   },
   "knowledge": {
-    "enabled": false
+    "enabled": true
   },
   "network": {
     "enabled": false

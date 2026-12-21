@@ -14,6 +14,31 @@
       "name": "help",
       "engine": "tools_caller",
       "enabled": true
+    },
+    {
+      "name": "percentage",
+      "engine": "tools_caller",
+      "enabled": true
+    },
+    {
+      "name": "unit_convert",
+      "engine": "tools_caller",
+      "enabled": true
+    },
+    {
+      "name": "date",
+      "engine": "tools_caller",
+      "enabled": true
+    },
+    {
+      "name": "text_find",
+      "engine": "tools_caller",
+      "enabled": true
+    },
+    {
+      "name": "text_transform",
+      "engine": "tools_caller",
+      "enabled": true
     }
   ]
 }
