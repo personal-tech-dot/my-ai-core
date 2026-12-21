@@ -9,10 +9,10 @@
     "enabled": true
   },
   "language": {
-    "enabled": false
+    "enabled": true
   },
   "reasoning": {
-    "enabled": false
+    "enabled": true
   },
   "planner": {
     "enabled": false

@@ -3,8 +3,11 @@ import ast
 import operator
 
 from ai.engines.intent.engine import IntentEngine
+from ai.engines.language.engine import LanguageEngine
+from ai.engines.reasoning.engine import ReasoningEngine
 from ai.engines.response.engine import ResponseEngine
 from ai.engines.tools.engine import ToolsCallerEngine
+from ai.infrastructure.anthropic_client import AnthropicAPIError
 
 
 def safe_math(expression):
@@ -80,19 +83,22 @@ def answer(prompt):
     if handled.get("handled"):
         result = ResponseEngine().process(handled)
     else:
-        text = prompt.lower()
-        if text in ("help", "/help", "what can you do?", "what can you do",
-                    "tools", "list tools", "what tools can you use"):
-            available = "calculator, text_stats, help"
-            result = ResponseEngine().process(
-                {"answer": "Available tools: " + available, "tool_used": "help"}
-            )
-        else:
-            result = ResponseEngine().process(
-                "I received your message, but this initial engine does not yet "
-                "have a trained language model. I can currently handle greetings, "
-                "help, and basic arithmetic."
-            )
+        try:
+            if intent["intent"] == "reasoning":
+                engine_result = ReasoningEngine().process(prompt)
+            else:
+                engine_result = LanguageEngine().process(prompt)
+            result = ResponseEngine().process(engine_result)
+        except AnthropicAPIError as exc:
+            message = f"AI provider error: {exc}"
+            return {
+                "answer": message,
+                "response": message,
+                "engine": "anthropic",
+                "success": False,
+                "error": str(exc),
+                "intent": intent.get("intent"),
+            }
 
     result["intent"] = intent.get("intent")
     result["response"] = result["answer"]
