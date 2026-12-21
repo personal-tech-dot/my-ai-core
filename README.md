@@ -1,13 +1,12 @@
-# my-ai-core — GitHub Actions AI
+# my-ai-core — GitHub Actions Offline Assistant
 
-A GitHub Actions AI worker using Anthropic for language and reasoning:
+A no-external-AI-API starter architecture:
 - TeleBotHost submits jobs through the GitHub REST API.
-- GitHub Actions runs a Python worker with local deterministic tools and Anthropic-powered language and reasoning.
+- GitHub Actions runs a deterministic, rule-based Python worker.
 - The worker commits one JSON result per job under `data/jobs/`.
 - TeleBotHost retrieves results through the GitHub Contents API.
 
-The worker requires an `ANTHROPIC_API_KEY` GitHub Actions secret for open-ended language and reasoning requests. Greetings, help, text statistics, and safe arithmetic continue to run locally.
-For other prompts, Anthropic can call only the allow-listed `calculator`, `text_stats`, and `help` tools; tool execution is validated locally and limited to four calls per request.
+The offline tools handle greetings, help, safe arithmetic, and text statistics. Open-ended language and reasoning responses require a model and are not available in this no-key setup.
 
 ## Repository layout
 
@@ -42,14 +41,6 @@ In repository Settings → Actions → General:
 - Workflow permissions: Read and write permissions.
 
 The workflow also declares `contents: write` explicitly.
-
-## Configure Anthropic
-
-In repository Settings → Secrets and variables → Actions:
-- Add the repository secret `ANTHROPIC_API_KEY` with an Anthropic API key.
-- Optionally add the repository variable `ANTHROPIC_MODEL` to override the default `claude-sonnet-4-5-20250929` model.
-
-The key is only passed to the worker step and is never written to job result files. Anthropic API usage may incur charges.
 
 ## 3. Configure TBH environment variables
 
@@ -105,5 +96,6 @@ A workflow failure may leave no result file. Inspect the Actions tab in GitHub f
 - Do not expose `GH_TOKEN`.
 - Restrict who can use `/ai` if your bot is public.
 - The worker does not execute arbitrary code or browse the internet.
+- Open-ended language and reasoning require an external model and are unavailable without one.
 - GitHub Actions has usage quotas, execution limits, and queue delays.
 - Result files are committed to the repository. Consider periodic cleanup once the system grows.

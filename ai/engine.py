@@ -7,7 +7,6 @@ from ai.engines.language.engine import LanguageEngine
 from ai.engines.reasoning.engine import ReasoningEngine
 from ai.engines.response.engine import ResponseEngine
 from ai.engines.tools.engine import ToolsCallerEngine
-from ai.infrastructure.anthropic_client import AnthropicAPIError
 
 
 def safe_math(expression):
@@ -82,23 +81,10 @@ def answer(prompt):
 
     if handled.get("handled"):
         result = ResponseEngine().process(handled)
+    elif intent["intent"] == "reasoning":
+        result = ResponseEngine().process(ReasoningEngine().process(prompt))
     else:
-        try:
-            if intent["intent"] == "reasoning":
-                engine_result = ReasoningEngine().process(prompt)
-            else:
-                engine_result = LanguageEngine().process(prompt)
-            result = ResponseEngine().process(engine_result)
-        except AnthropicAPIError as exc:
-            message = f"AI provider error: {exc}"
-            return {
-                "answer": message,
-                "response": message,
-                "engine": "anthropic",
-                "success": False,
-                "error": str(exc),
-                "intent": intent.get("intent"),
-            }
+        result = ResponseEngine().process(LanguageEngine().process(prompt))
 
     result["intent"] = intent.get("intent")
     result["response"] = result["answer"]
