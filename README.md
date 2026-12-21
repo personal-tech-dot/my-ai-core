@@ -6,7 +6,20 @@ A no-external-AI-API starter architecture:
 - The worker commits one JSON result per job under `data/jobs/`.
 - TeleBotHost retrieves results through the GitHub Contents API.
 
-The offline tools handle greetings, help, safe arithmetic, and text statistics. Open-ended language and reasoning responses require a model and are not available in this no-key setup.
+The offline tools handle greetings, help, safe arithmetic, percentages, unit conversions, date calculations, text operations, and lookups in the local knowledge files. Open-ended language and reasoning responses require a model and are not available in this no-key setup.
+
+## Offline tools
+
+Examples:
+- `calculate 25 times 4` or `တွက် ၂၅ မြှောက် ၄`
+- `what is 15% of 200`
+- `convert 5 km to mi`
+- `what time is it`
+- `days between 2026-01-01 and 2026-01-04`
+- `count words: Hello world` or `စကားလုံးရေတွက်: မင်္ဂလာပါ မိတ်ဆွေ`
+- `find "world" in "Hello world"` or `uppercase: hello world`
+
+Questions that match entries in `knowledge/*.json` return the corresponding local note. Date and time answers use UTC. The rules and knowledge files can be extended without adding an API key or external package.
 
 ## Repository layout
 

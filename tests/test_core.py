@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from ai.engine import answer
 
 class CoreTests(unittest.TestCase):
@@ -9,7 +10,10 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(answer("calculate 25*4")["answer"], "100")
 
     def test_tools(self):
-        self.assertIn("calculator", answer("tools")["answer"])
+        available = answer("tools")["answer"]
+        self.assertIn("calculator", available)
+        self.assertIn("unit_convert", available)
+        self.assertIn("percentage", available)
 
     def test_text_stats(self):
         self.assertIn("Words: 2", answer("count words: Hello world")["answer"])
@@ -19,6 +23,39 @@ class CoreTests(unittest.TestCase):
 
     def test_natural_language_word_count(self):
         self.assertIn("Words: 2", answer("how many words are in: Hello world")["answer"])
+
+    def test_burmese_arithmetic_and_word_count(self):
+        self.assertEqual(answer("တွက် ၂၅ မြှောက် ၄")["answer"], "100")
+        self.assertIn("Words: 2", answer("စကားလုံးရေတွက်: မင်္ဂလာပါ မိတ်ဆွေ")["answer"])
+
+    @patch.dict("os.environ", {}, clear=True)
+    def test_local_tools_do_not_require_api_key(self):
+        self.assertEqual(answer("calculate 2 + 2")["answer"], "4")
+
+    def test_percentage_calculation(self):
+        result = answer("what is 15% of 200")
+
+        self.assertEqual(result["answer"], "30")
+        self.assertEqual(result["tool_used"], "percentage")
+        self.assertEqual(answer("what is 15 percent of 200")["answer"], "30")
+        self.assertEqual(answer("၂၀၀ ရဲ့ ၁၅ ရာခိုင်နှုန်း")["answer"], "30")
+
+    def test_unit_conversion(self):
+        self.assertEqual(answer("convert 5 km to m")["answer"], "5000 m")
+        self.assertEqual(answer("convert 32 fahrenheit to celsius")["answer"], "0 °C")
+        self.assertEqual(answer("convert 1 kg to lb")["answer"], "2.204623 lb")
+        self.assertIn("not supported", answer("convert 5 km to kg")["answer"])
+        self.assertIn("absolute zero", answer("convert -300 celsius to fahrenheit")["answer"])
+
+    def test_date_calculations(self):
+        self.assertEqual(answer("5 days after 2026-01-01")["answer"], "2026-01-06")
+        self.assertEqual(answer("5 days after 2026-01-01")["intent"], "date")
+        self.assertEqual(answer("days between 2026-01-01 and 2026-01-04")["answer"], "3 days")
+        self.assertIn("Current UTC time is ", answer("what time is it")["answer"])
+
+    def test_text_find_and_transform(self):
+        self.assertEqual(answer('find "cat" in "Catapult cat"')["answer"], "Found 2 match(es).")
+        self.assertEqual(answer("uppercase: hello world")["answer"], "HELLO WORLD")
 
     def test_empty_prompt(self):
         self.assertIn("Please enter", answer("")["answer"])
@@ -37,6 +74,26 @@ class CoreTests(unittest.TestCase):
 
         self.assertIn("not available", result["answer"])
         self.assertEqual(result["engine"], "offline-reasoning")
+
+    def test_searches_local_knowledge(self):
+        result = answer("What is a language model?")
+
+        self.assertIn("learned parameters", result["answer"])
+        self.assertEqual(result["engine"], "offline-knowledge")
+        self.assertEqual(result["knowledge_source"], "technology.json")
+
+    def test_burmese_identity_uses_local_knowledge(self):
+        result = answer("မင်းဘယ်သူလဲ")
+
+        self.assertIn("my-ai-core", result["answer"])
+        self.assertEqual(result["engine"], "offline-knowledge")
+        self.assertIn("my-ai-core", answer("Who are you?")["answer"])
+
+    def test_reasoning_prompt_can_use_local_knowledge(self):
+        result = answer("How to test a hypothesis?")
+
+        self.assertIn("testable predictions", result["answer"])
+        self.assertEqual(result["engine"], "offline-knowledge")
 
 if __name__ == "__main__":
     unittest.main()
