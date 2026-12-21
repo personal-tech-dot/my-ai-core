@@ -1,0 +1,9 @@
+{
+  "job_id": "job_1797820530063_030bq9c",
+  "status": "completed",
+  "created_at": "2026-12-21T02:35:43.578060+00:00",
+  "answer": "I received your message, but this initial engine does not yet have a trained language model. I can currently handle greetings, help, and basic arithmetic.",
+  "engine": "my-ai-core-modular-v1",
+  "intent": "unknown",
+  "response": "I received your message, but this initial engine does not yet have a trained language model. I can currently handle greetings, help, and basic arithmetic."
+}
