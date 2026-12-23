@@ -1,0 +1,39 @@
+# 01-validate-repo.yml
+name: 01 Validate Repo JSON
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "config/**"
+      - "data/**"
+      - "scripts/validate_repo_json.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: |
+          set -euo pipefail
+          if [ -f scripts/validate_repo_json.mjs ]; then
+            node scripts/validate_repo_json.mjs
+          else
+            node -e '
+              const fs = require("fs");
+              const files = ["config/settings.json", "data/roles.json", "data/users.json", "data/index_data.json", "data/transactions.json", "data/jobs.json"];
+              for (const f of files) if (fs.existsSync(f)) JSON.parse(fs.readFileSync(f, "utf8"));
+            '
+          fi
