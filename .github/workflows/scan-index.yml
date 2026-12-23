@@ -1,0 +1,31 @@
+# 08-scan-index.yml
+name: 08 Scan Media Index
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            if (!fs.existsSync("data/index_data.json")) process.exit(0);
+            const doc = JSON.parse(fs.readFileSync("data/index_data.json", "utf8"));
+            const items = doc.items || [];
+            console.log(`Total items: ${items.length}, missing ref: ${items.filter(i => !i.file_reference).length}`);
+          '
