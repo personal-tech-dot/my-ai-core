@@ -1,0 +1,49 @@
+# 05-broadcast-worker.yml
+name: 05 Broadcast Worker
+
+on:
+  repository_dispatch:
+    types: [admin_broadcast]
+  workflow_dispatch:
+    inputs:
+      message: { required: true, type: string }
+
+permissions:
+  contents: read
+
+jobs:
+  broadcast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          PAYLOAD_JSON: ${{ toJson(github.event.client_payload) }}
+          INPUT_MESSAGE: ${{ inputs.message }}
+        run: |
+          set -euo pipefail
+          [ -z "$BOT_TOKEN" ] && exit 0
+          MSG=$([ "$EVENT_NAME" = "repository_dispatch" ] && echo "$PAYLOAD_JSON" | jq -r '.message // empty' || echo "$INPUT_MESSAGE")
+          [ -z "$MSG" ] && exit 0
+          node -e '
+            const fs = require("fs");
+            const doc = fs.existsSync("data/users.json") ? JSON.parse(fs.readFileSync("data/users.json", "utf8")) : { users: [] };
+            (async () => {
+              for (const u of (doc.users || [])) {
+                if (u.is_banned || !u.user_id) continue;
+                await fetch(`https://api.telegram.org/bot${process.env.BOT_TOKEN}/sendMessage`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ chat_id: u.user_id, text: "📢 Announcement\n\n" + process.env.MSG })
+                }).catch(() => {});
+                await new Promise(r => setTimeout(r, 80));
+              }
+            })();
+          '
