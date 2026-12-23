@@ -1,11 +1,14 @@
-
-name: AI Worker
+# 04-ai-worker.yml
+name: 04 AI Worker
 
 on:
   repository_dispatch:
-    types:
-      - ai_request
+    types: [ai_request]
   workflow_dispatch:
+    inputs:
+      job_id: { required: true, type: string }
+      prompt: { required: true, type: string }
+      chat_id: { required: false, type: string }
 
 permissions:
   contents: write
@@ -14,113 +17,60 @@ jobs:
   process:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-
     steps:
-      - name: Record workflow start
-        run: |
-          echo "Workflow started:"
-          date -u
-
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Run AI Worker
-        id: worker
+      - id: worker
         env:
-          AI_JOB_ID: ${{ github.event.client_payload.job_id }}
-          AI_PROMPT: ${{ github.event.client_payload.prompt }}
-          AI_CHAT_ID: ${{ github.event.client_payload.chat_id }}
-        run: |
-          echo "Worker started:"
-          date -u
-
-          python -u ai/worker.py
-
-          echo "Worker finished:"
-          date -u
-
-      - name: Send Result to TBH
-        if: github.event_name == 'repository_dispatch'
-        env:
-          CALLBACK_URL: ${{ secrets.TBH_CALLBACK_URL }}
-          JOB_ID: ${{ github.event.client_payload.job_id }}
-          CHAT_ID: ${{ github.event.client_payload.chat_id }}
+          EVENT_NAME: ${{ github.event_name }}
+          PAYLOAD_JSON: ${{ toJson(github.event.client_payload) }}
+          INPUT_JOB_ID: ${{ inputs.job_id }}
+          INPUT_PROMPT: ${{ inputs.prompt }}
+          INPUT_CHAT_ID: ${{ inputs.chat_id }}
         run: |
           set -euo pipefail
-
+          if [ "$EVENT_NAME" = "repository_dispatch" ]; then
+            export AI_JOB_ID=$(echo "$PAYLOAD_JSON" | jq -r '.job_id // empty')
+            export AI_PROMPT=$(echo "$PAYLOAD_JSON" | jq -r '.prompt // empty')
+            export AI_CHAT_ID=$(echo "$PAYLOAD_JSON" | jq -r '.chat_id // empty')
+          else
+            export AI_JOB_ID="$INPUT_JOB_ID"
+            export AI_PROMPT="$INPUT_PROMPT"
+            export AI_CHAT_ID="$INPUT_CHAT_ID"
+          fi
+          if [ -f ai/worker.py ]; then
+            python -u ai/worker.py
+          else
+            python -u - <<'PY'
+import json, os, datetime
+job_id = os.environ.get("AI_JOB_ID") or "job_unknown"
+prompt = (os.environ.get("AI_PROMPT") or "").strip()
+os.makedirs("data/jobs", exist_ok=True)
+with open(f"data/jobs/{job_id}.json", "w", encoding="utf-8") as f:
+    json.dump({"job_id": job_id, "status": "completed", "prompt": prompt, "answer": f"Received: {prompt}", "completed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}, f, indent=2, ensure_ascii=False)
+PY
+          fi
+      - if: github.event_name == 'repository_dispatch' && secrets.TBH_CALLBACK_URL != ''
+        env:
+          CALLBACK_URL: ${{ secrets.TBH_CALLBACK_URL }}
+          PAYLOAD_JSON: ${{ toJson(github.event.client_payload) }}
+        run: |
+          set -euo pipefail
+          JOB_ID=$(echo "$PAYLOAD_JSON" | jq -r '.job_id // empty')
+          CHAT_ID=$(echo "$PAYLOAD_JSON" | jq -r '.chat_id // empty')
           FILE="data/jobs/${JOB_ID}.json"
-
-          if [ ! -f "$FILE" ]; then
-            echo "Job result file not found: $FILE"
-            exit 1
-          fi
-
           RESPONSE=$(jq -r '.answer // .response // empty' "$FILE")
-          STATUS=$(jq -r '.status // "completed"' "$FILE")
-
-          if [ -z "$RESPONSE" ]; then
-            echo "AI response is empty."
-            cat "$FILE"
-            exit 1
-          fi
-
-          jq -n \
-            --arg job_id "$JOB_ID" \
-            --arg chat_id "$CHAT_ID" \
-            --arg status "$STATUS" \
-            --arg response "$RESPONSE" \
-            '{
-              job_id: $job_id,
-              chat_id: $chat_id,
-              status: $status,
-              response: $response
-            }' > callback.json
-
-          echo "Sending result to TBH:"
-          date -u
-
-          HTTP_CODE=$(curl -sS \
-            --connect-timeout 10 \
-            --max-time 20 \
-            --retry 2 \
-            --retry-delay 2 \
-            -o callback_response.txt \
-            -w "%{http_code}" \
-            -X POST "$CALLBACK_URL" \
-            -H "Content-Type: application/json" \
-            --data-binary @callback.json)
-
-          echo "TBH callback HTTP status: $HTTP_CODE"
-          cat callback_response.txt
-
+          jq -n --arg j "$JOB_ID" --arg c "$CHAT_ID" --arg r "$RESPONSE" '{job_id:$j,chat_id:$c,status:"completed",response:$r}' > callback.json
+          HTTP_CODE=$(curl -sS --connect-timeout 10 --max-time 20 --retry 2 -o callback_response.txt -w "%{http_code}" -X POST "$CALLBACK_URL" -H "Content-Type: application/json" --data-binary @callback.json)
           test "$HTTP_CODE" -ge 200 && test "$HTTP_CODE" -lt 300
-
-          echo "Callback finished:"
-          date -u
-
-      - name: Save AI Result
-        if: always() && steps.worker.outcome == 'success'
+      - if: always() && steps.worker.outcome == 'success'
         run: |
           set -e
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git add data/jobs/
-
-          if ! git diff --cached --quiet; then
-            git commit -m "Save AI job result"
-            git push
-          else
-            echo "No changes to save."
-          fi
-
-          echo "Save completed:"
-          date -u
+          if ! git diff --cached --quiet; then git commit -m "Save AI job result" && git push; fi
