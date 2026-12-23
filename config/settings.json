@@ -1,0 +1,12 @@
+{
+  "bot_username": "T01_Loader_bot",
+  "version": "1.4.0",
+  "force_join": { "enabled": false, "channel_id": "", "invite_link": "" },
+  "auto_delete_menu": true,
+  "auto_delete_delay_sec": 60,
+  "items_per_page": 3,
+  "media_cost_points": 1,
+  "default_user_points": 10,
+  "rate_limiting": { "window_seconds": 60, "max_requests": 20 },
+  "log_level": "info"
+}
