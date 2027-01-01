@@ -6,7 +6,7 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
-      discover_only:
+      discover_only: true
         description: "List channel IDs from pending updates without consuming them"
         required: false
         default: false
