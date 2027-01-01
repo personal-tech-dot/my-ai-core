@@ -66,7 +66,18 @@ only sends IDs already present in the repository index and only for active, acce
 granted items. Keep `TELEGRAM_BOT_TOKEN` in Vercel environment variables, never in the
 repository. Configure the dashboard as a Telegram Web App button in the bot so Telegram
 provides signed `initData`. Delivery is disabled unless `TELEGRAM_DELIVERY_ENABLED=true`
-and `TELEGRAM_BOT_TOKEN` is configured.
+and `TELEGRAM_BOT_TOKEN` is configured. The canonical index schema is
+`schemas/telegram-reference-index.schema.json`; both search and delivery validate the
+live JSON against the same required fields and reference pairing.
+
+The GitHub Actions workflow `08 Telegram Auto Indexer` polls a separate Telegram
+indexer bot every five minutes. Set `TELEGRAM_INDEXER_BOT_TOKEN` as a repository
+Actions secret, add the bot as an administrator to source channels, and allowlist their
+negative numeric chat IDs in `config/telegram-indexer.json`. Run the workflow manually
+with `discover_only` enabled to print pending channel IDs without consuming updates.
+Scheduled runs index new posts and update `data/index_data.json` plus
+`data/telegram_indexer_state.json`; they do not backfill channel history. This polling
+bot must not be the TeleBotHost webhook bot.
 
 ## Authentication permissions
 

@@ -11,6 +11,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from urllib.parse import parse_qsl
 
+from api.index_data import read_index
+
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_INIT_DATA_AGE = 86400
@@ -57,12 +59,7 @@ def validate_init_data(init_data, bot_token, now=None):
 
 
 def _read_items():
-    index = json.loads((ROOT / "data" / "index_data.json").read_text(encoding="utf-8"))
-    if not isinstance(index, dict) or not isinstance(index.get("items"), list):
-        raise ValueError("Telegram index has an invalid format.")
-    if any(not isinstance(item, dict) for item in index["items"]):
-        raise ValueError("Telegram index has an invalid item.")
-    return index["items"]
+    return read_index(ROOT)["items"]
 
 
 def _copy_message(token, user_id, item_id, source_chat, message_id):

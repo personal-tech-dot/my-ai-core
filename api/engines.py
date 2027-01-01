@@ -7,12 +7,12 @@ ROOT = str(Path(__file__).resolve().parent.parent)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
+from ai.engines.knowledge.engine import KnowledgeEngine
 from ai.engines.intent.engine import IntentEngine
 from ai.engines.language.engine import LanguageEngine
 from ai.engines.reasoning.engine import ReasoningEngine
-from ai.engines.tools.engine import ToolsCallerEngine
 from ai.engines.response.engine import ResponseEngine
-from ai.engines.tools.engine import TOOL_REGISTRY
+from ai.engines.tools.engine import TOOL_REGISTRY, ToolsCallerEngine
 
 
 ENGINES = {
@@ -21,6 +21,7 @@ ENGINES = {
     "language": LanguageEngine(),
     "reasoning": ReasoningEngine(),
     "response": ResponseEngine(),
+    "knowledge": KnowledgeEngine(),
 }
 
 ENGINE_INFO = {
@@ -47,6 +48,12 @@ ENGINE_INFO = {
         "capabilities": ["Reasoning intent handling", "Local knowledge lookup"],
         "input": "Text prompt",
         "output": "Text response",
+    },
+    "knowledge": {
+        "description": "Searches the repository's local knowledge JSON files.",
+        "capabilities": ["Keyword and phrase lookup", "Knowledge source attribution"],
+        "input": "Text prompt",
+        "output": "Match status, answer, and source",
     },
     "response": {
         "description": "Formats engine results into a consistent assistant response.",

@@ -1,31 +1,63 @@
 # 08-scan-index.yml
-name: 08 Scan Media Index
+name: 08 Telegram Auto Indexer
 
 on:
   schedule:
-    - cron: "0 4 * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      discover_only:
+        description: "List channel IDs from pending updates without consuming them"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: telegram-indexer-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  scan:
+  index:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
-      - uses: actions/setup-node@v4
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
         with:
-          node-version: "20"
-      - run: |
+          python-version: "3.12"
+      - id: index
+        env:
+          TELEGRAM_INDEXER_BOT_TOKEN: ${{ secrets.TELEGRAM_INDEXER_BOT_TOKEN }}
+          DISCOVER_ONLY: ${{ inputs.discover_only }}
+        run: |
           set -euo pipefail
-          node -e '
-            const fs = require("fs");
-            if (!fs.existsSync("data/index_data.json")) process.exit(0);
-            const doc = JSON.parse(fs.readFileSync("data/index_data.json", "utf8"));
-            const items = doc.items || [];
-            console.log(`Total items: ${items.length}, missing ref: ${items.filter(i => !i.file_reference).length}`);
-          '
+          python scripts/telegram_indexer.py
+      - if: steps.index.outcome == 'success'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/index_data.json data/telegram_indexer_state.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "Update Telegram media index"
+          TARGET_BRANCH="$GITHUB_REF_NAME"
+          for attempt in 1 2 3; do
+            git fetch origin "$TARGET_BRANCH"
+            if ! git rebase FETCH_HEAD; then
+              git rebase --abort || true
+              sleep "$attempt"
+              continue
+            fi
+            if git push origin "HEAD:$TARGET_BRANCH"; then
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+          exit 1

@@ -1,9 +1,9 @@
 import json
-import os
-from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
+from api.index_data import IndexDataError, read_index
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,9 +23,8 @@ class handler(BaseHTTPRequestHandler):
         limit = 30
 
         try:
-            index_path = ROOT / "data" / "index_data.json"
-            index = json.loads(index_path.read_text(encoding="utf-8"))
-        except Exception as exc:
+            index = read_index(ROOT)
+        except IndexDataError as exc:
             self._json(500, {"error": str(exc)})
             return
 
