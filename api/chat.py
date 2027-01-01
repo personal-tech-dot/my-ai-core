@@ -31,8 +31,14 @@ class handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             length = int(self.headers.get("Content-Length", "0"))
+            if length > 16384:
+                self._json(413, {"error": "Request is too large."})
+                return
             payload = json.loads(self.rfile.read(length) or b"{}")
-            prompt = str(payload.get("prompt", "")).strip()
+            if not isinstance(payload, dict) or not isinstance(payload.get("prompt", ""), str):
+                self._json(400, {"error": "Prompt must be a string."})
+                return
+            prompt = payload.get("prompt", "").strip()
             if len(prompt) > 4000:
                 self._json(400, {"error": "Prompt exceeds 4,000 characters."})
                 return

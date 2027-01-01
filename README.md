@@ -121,9 +121,61 @@ The repository includes a Vercel-ready dashboard at `public/index.html` with:
 | `GITHUB_OWNER` | Repository owner |
 | `GITHUB_REPO` | Repository name |
 | `GITHUB_BRANCH` | `main` |
+| `TELEGRAM_BOT_TOKEN` | Bot token used only for signed Web App sessions and message delivery |
+| `TELEGRAM_DELIVERY_ENABLED` | `false` by default; set to `true` only after Telegram setup is ready |
 
 The data search, assistant, engine runner, and tools work without GitHub credentials.
-Job dispatch is disabled until the GitHub variables are configured.
+Job dispatch is disabled until the GitHub variables are configured. Telegram delivery
+requires the Telegram bot token, and users must open the dashboard from the bot's
+Telegram Web App button. The bot must be able to access each source message and users
+must have started a private chat with the bot. Delivery is intentionally disabled by
+default; keep `TELEGRAM_DELIVERY_ENABLED` unset or `false` until real source message IDs
+are populated and Telegram Web App access is configured.
+The dashboard dispatches only user-requested jobs; it does not include schedule runners.
+
+The index stores searchable metadata and `telegram_chat_id` /
+`telegram_message_id` references, not the original Telegram content. Populate those
+IDs from the source messages before an item can be selected for delivery. The included
+sample items intentionally have null Telegram references.
+The live index format is defined in `schemas/telegram-reference-index.schema.json`;
+the API validates IDs, aliases, item fields, and matching chat/message references when
+loading `data/index_data.json`.
+
+### Scheduled Telegram auto-indexer
+
+The `08 Telegram Auto Indexer` GitHub Actions workflow polls every five minutes and
+indexes new channel posts from an allowlist. It requires a **separate Telegram bot**
+from the TeleBotHost bot, because `getUpdates` polling cannot run while a bot has a
+webhook. Add the indexer bot as a channel administrator with access to channel posts,
+then add the repository Actions secret `TELEGRAM_INDEXER_BOT_TOKEN`.
+
+To find a channel's numeric chat ID, first make sure the indexer bot is an admin and a
+new post has arrived. Run the workflow manually with `discover_only` enabled; it prints
+pending channel IDs without consuming updates or changing index files. Add each
+approved source to `config/telegram-indexer.json`, for example:
+
+```json
+{
+  "version": "1.0",
+  "type": "telegram_indexer_config",
+  "sources": [
+    {
+      "chat_id": "-1001234567890",
+      "category": "Technology",
+      "tags": ["AI", "Technology"],
+      "enabled": true,
+      "access_granted": true
+    }
+  ]
+}
+```
+
+Commit the allowlist. Subsequent scheduled runs store searchable metadata and the
+source `telegram_chat_id` / `telegram_message_id` in `data/index_data.json`, and commit
+the polling offset in `data/telegram_indexer_state.json`. It indexes posts received
+after the bot is an administrator; Telegram's Bot API does not provide historical
+channel-message backfill. With an empty allowlist or missing secret, the workflow safely
+skips indexing.
 
 ## Important async behavior
 

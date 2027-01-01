@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Telegram reference index",
+  "type": "object",
+  "required": ["version", "type", "aliases", "items"],
+  "properties": {
+    "version": {
+      "const": "2.0"
+    },
+    "type": {
+      "const": "telegram_reference_index"
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,80}$"
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "item_id",
+          "title",
+          "description",
+          "category",
+          "file_name",
+          "file_type",
+          "telegram_chat_id",
+          "telegram_message_id",
+          "thumbnail",
+          "tags",
+          "access_granted",
+          "status",
+          "is_demo",
+          "created_at"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,80}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "file_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "telegram_chat_id": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "integer",
+                "not": {
+                  "const": 0
+                }
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:@[A-Za-z0-9_]{5,32}|-?[0-9]+)$"
+              }
+            ]
+          },
+          "telegram_message_id": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "integer",
+                "minimum": 1
+              }
+            ]
+          },
+          "thumbnail": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "access_granted": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "is_demo": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "telegram_chat_id": {
+                  "type": "null"
+                }
+              },
+              "required": ["telegram_chat_id"]
+            },
+            "then": {
+              "properties": {
+                "telegram_message_id": {
+                  "type": "null"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "telegram_message_id": {
+                  "type": "integer"
+                }
+              },
+              "required": ["telegram_message_id"]
+            },
+            "then": {
+              "properties": {
+                "telegram_chat_id": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "additionalProperties": false
+}

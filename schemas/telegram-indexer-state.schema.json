@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Telegram indexer polling state",
+  "type": "object",
+  "required": [
+    "version",
+    "type",
+    "offset",
+    "last_update_id",
+    "last_indexed_at"
+  ],
+  "properties": {
+    "version": {
+      "const": "1.0"
+    },
+    "type": {
+      "const": "telegram_indexer_state"
+    },
+    "offset": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "last_update_id": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "last_indexed_at": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

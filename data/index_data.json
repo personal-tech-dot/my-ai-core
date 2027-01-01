@@ -1,6 +1,6 @@
 {
-  "version": "1.0",
-  "type": "temporary_index",
+  "version": "2.0",
+  "type": "telegram_reference_index",
 
   "aliases": {
     "ai": "EXP001",
@@ -25,8 +25,9 @@
       "description": "Example AI technology media entry",
       "category": "Technology",
       "file_name": "sample_ai.mp4",
-      "file_reference": "TEMP_FILE_REF_001",
       "file_type": "video",
+      "telegram_chat_id": null,
+      "telegram_message_id": null,
       "thumbnail": "",
       "tags": [
         "AI",
@@ -44,8 +45,9 @@
       "description": "Example DNA research media entry",
       "category": "Science",
       "file_name": "sample_dna.pdf",
-      "file_reference": "TEMP_FILE_REF_002",
       "file_type": "document",
+      "telegram_chat_id": null,
+      "telegram_message_id": null,
       "thumbnail": "",
       "tags": [
         "DNA",

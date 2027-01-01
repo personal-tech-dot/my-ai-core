@@ -1,0 +1,25 @@
+{
+  "version": "2.0",
+  "type": "telegram_reference_index",
+  "aliases": {
+    "sample": "SAMPLE001"
+  },
+  "items": [
+    {
+      "item_id": "SAMPLE001",
+      "title": "Sample Telegram Document",
+      "description": "Fake metadata for an isolated delivery test.",
+      "category": "Test",
+      "file_name": "sample.pdf",
+      "file_type": "document",
+      "telegram_chat_id": "@sample_source",
+      "telegram_message_id": 73,
+      "thumbnail": "",
+      "tags": ["sample", "test"],
+      "access_granted": true,
+      "status": "active",
+      "is_demo": true,
+      "created_at": "2027-01-01T00:00:00Z"
+    }
+  ]
+}
