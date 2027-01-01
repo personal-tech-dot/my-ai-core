@@ -1,9 +1,7 @@
 import json
-import os
 import sys
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
 ROOT = str(Path(__file__).resolve().parent.parent)
 if ROOT not in sys.path:
@@ -14,6 +12,7 @@ from ai.engines.language.engine import LanguageEngine
 from ai.engines.reasoning.engine import ReasoningEngine
 from ai.engines.tools.engine import ToolsCallerEngine
 from ai.engines.response.engine import ResponseEngine
+from ai.engines.tools.engine import TOOL_REGISTRY
 
 
 ENGINES = {
@@ -22,6 +21,39 @@ ENGINES = {
     "language": LanguageEngine(),
     "reasoning": ReasoningEngine(),
     "response": ResponseEngine(),
+}
+
+ENGINE_INFO = {
+    "intent": {
+        "description": "Classifies a request so the assistant can choose the right path.",
+        "capabilities": ["Intent classification", "Burmese and English prompts"],
+        "input": "Text prompt",
+        "output": "Intent label",
+    },
+    "tools_caller": {
+        "description": "Runs the local allow-listed tools without external AI services.",
+        "capabilities": list(TOOL_REGISTRY),
+        "input": "Text prompt or supported tool command",
+        "output": "Tool result",
+    },
+    "language": {
+        "description": "Handles language prompts using the configured offline behavior.",
+        "capabilities": ["Local knowledge lookup", "Offline response"],
+        "input": "Text prompt",
+        "output": "Text response",
+    },
+    "reasoning": {
+        "description": "Handles reasoning prompts with the configured local behavior.",
+        "capabilities": ["Reasoning intent handling", "Local knowledge lookup"],
+        "input": "Text prompt",
+        "output": "Text response",
+    },
+    "response": {
+        "description": "Formats engine results into a consistent assistant response.",
+        "capabilities": ["Response formatting"],
+        "input": "Engine result",
+        "output": "Formatted response",
+    },
 }
 
 
@@ -47,34 +79,45 @@ class handler(BaseHTTPRequestHandler):
         config = json.loads(config_path.read_text(encoding="utf-8"))
         engines = []
         for name, engine in ENGINES.items():
+            info = ENGINE_INFO[name]
             engines.append({
                 "name": name,
                 "enabled": bool(config.get(name, {}).get("enabled", engine.enabled_by_default)),
-                "description": engine.__class__.__doc__.strip().splitlines()[0] if engine.__class__.__doc__ else "",
+                "version": engine.version,
+                **info,
             })
-        if "tools" in parse_qs(urlparse(self.path).query):
-            tools = []
-            for name in ToolsCallerEngine.TOOL_REGISTRY if hasattr(ToolsCallerEngine, "TOOL_REGISTRY") else {}:
-                tools.append(name)
-            self._json(200, {"tools": tools})
-            return
         self._json(200, {"engines": engines})
 
     def do_POST(self):
         try:
             length = int(self.headers.get("Content-Length", "0"))
+            if length > 16384:
+                self._json(413, {"error": "Request is too large."})
+                return
             payload = json.loads(self.rfile.read(length) or b"{}")
-            name = str(payload.get("engine", "")).strip()
-            request = str(payload.get("request", "")).strip()
+            if not isinstance(payload, dict):
+                self._json(400, {"error": "Invalid request."})
+                return
+            name = payload.get("engine", "")
+            request = payload.get("request", "")
+            if not isinstance(name, str) or not isinstance(request, str):
+                self._json(400, {"error": "Engine and request must be strings."})
+                return
+            name = name.strip()
+            request = request.strip()
             engine = ENGINES.get(name)
             if engine is None:
                 self._json(404, {"error": "Engine not found."})
+                return
+            if not request:
+                self._json(400, {"error": "Request is required."})
                 return
             config = json.loads((Path(ROOT) / "config" / "engines.json").read_text(encoding="utf-8"))
             if not config.get(name, {}).get("enabled", engine.enabled_by_default):
                 self._json(409, {"error": "Engine is disabled."})
                 return
-            result = engine.process(request, {})
+            engine_request = {"answer": request} if name == "response" else request
+            result = engine.process(engine_request, {})
             self._json(200, {"engine": name, "request": request, "result": result})
         except json.JSONDecodeError:
             self._json(400, {"error": "Invalid JSON."})

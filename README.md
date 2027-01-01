@@ -121,9 +121,22 @@ The repository includes a Vercel-ready dashboard at `public/index.html` with:
 | `GITHUB_OWNER` | Repository owner |
 | `GITHUB_REPO` | Repository name |
 | `GITHUB_BRANCH` | `main` |
+| `TELEGRAM_BOT_TOKEN` | Bot token used only for signed Web App sessions and message delivery |
+| `TELEGRAM_DELIVERY_ENABLED` | `false` by default; set to `true` only after Telegram setup is ready |
 
 The data search, assistant, engine runner, and tools work without GitHub credentials.
-Job dispatch is disabled until the GitHub variables are configured.
+Job dispatch is disabled until the GitHub variables are configured. Telegram delivery
+requires the Telegram bot token, and users must open the dashboard from the bot's
+Telegram Web App button. The bot must be able to access each source message and users
+must have started a private chat with the bot. Delivery is intentionally disabled by
+default; keep `TELEGRAM_DELIVERY_ENABLED` unset or `false` until real source message IDs
+are populated and Telegram Web App access is configured.
+The dashboard dispatches only user-requested jobs; it does not include schedule runners.
+
+The index stores searchable metadata and `telegram_chat_id` /
+`telegram_message_id` references, not the original Telegram content. Populate those
+IDs from the source messages before an item can be selected for delivery. The included
+sample items intentionally have null Telegram references.
 
 ## Important async behavior
 

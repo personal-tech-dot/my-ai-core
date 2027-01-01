@@ -49,6 +49,25 @@ Job IDs must contain 8-80 letters, numbers, underscores, or hyphens. `status` is
 
 A 404 means the result file is not present yet, or the workflow failed before committing it. Inspect Actions runs for failure details.
 
+## Web dashboard APIs
+
+- `GET /api/search?q=...` searches the local index and returns compact item summaries. Telegram source chat/message IDs are not exposed to the browser.
+- `POST /api/chat` runs the existing automatic intent/tool/engine routing for a prompt.
+- `GET /api/engines` lists engine status, version, input/output shape, and capabilities.
+- `POST /api/engines` runs an enabled engine with `{ "engine": "tools_caller", "request": "calculate 2 + 2" }`.
+- `GET /api/jobs` lists recent local job result files.
+- `POST /api/jobs` dispatches a GitHub Actions job when the GitHub environment variables are configured.
+- `GET /api/telegram_send` reports whether Telegram delivery is enabled.
+- `POST /api/telegram_send` accepts Telegram Web App `init_data` plus selected `item_ids`, verifies the signed and recent Telegram session, and copies the indexed original messages to that user's private chat.
+
+The index is a metadata-only Telegram reference index (`type: telegram_reference_index`).
+Each item may have `telegram_chat_id` and `telegram_message_id`; the delivery endpoint
+only sends IDs already present in the repository index and only for active, access-
+granted items. Keep `TELEGRAM_BOT_TOKEN` in Vercel environment variables, never in the
+repository. Configure the dashboard as a Telegram Web App button in the bot so Telegram
+provides signed `initData`. Delivery is disabled unless `TELEGRAM_DELIVERY_ENABLED=true`
+and `TELEGRAM_BOT_TOKEN` is configured.
+
 ## Authentication permissions
 
 Fine-grained PAT scoped to the private `my-ai-core` repository:

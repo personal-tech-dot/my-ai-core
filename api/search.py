@@ -49,6 +49,22 @@ class handler(BaseHTTPRequestHandler):
         else:
             matches = list(items)
 
+        summaries = [{
+            "item_id": item.get("item_id"),
+            "title": item.get("title"),
+            "description": item.get("description"),
+            "category": item.get("category"),
+            "file_name": item.get("file_name"),
+            "file_type": item.get("file_type"),
+            "tags": item.get("tags", []),
+            "access_granted": item.get("access_granted", False),
+            "status": item.get("status"),
+            "has_telegram_source": (
+                item.get("telegram_chat_id") is not None
+                and item.get("telegram_message_id") is not None
+            ),
+        } for item in matches[:limit]]
+
         aliases_preview = [
             {"term": term, "item_id": item_id}
             for term, item_id in aliases.items()
@@ -58,7 +74,7 @@ class handler(BaseHTTPRequestHandler):
         self._json(200, {
             "query": query,
             "count": len(matches),
-            "items": matches[:limit],
+            "items": summaries,
             "aliases": aliases_preview[:20],
             "index": {"version": index.get("version"), "type": index.get("type")},
         })

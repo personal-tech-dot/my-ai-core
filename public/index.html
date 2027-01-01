@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My AI Core</title>
   <meta name="description" content="Offline AI engine dashboard">
+  <link rel="icon" href="data:,">
   <style>
     :root {
       --bg: #0b0d12;
@@ -18,6 +19,22 @@
       --blue: #7ba7ff;
       --orange: #f4b860;
       --danger: #ff7d87;
+      --input: #0d1016;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f5f8;
+      --panel: #ffffff;
+      --panel-2: #f7f8fa;
+      --line: #e1e5eb;
+      --text: #19212c;
+      --muted: #687384;
+      --green: #178455;
+      --green-2: #14744a;
+      --blue: #386aca;
+      --orange: #9c610a;
+      --danger: #bd3342;
+      --input: #f8fafc;
     }
     * { box-sizing: border-box; }
     body {
@@ -28,14 +45,15 @@
         var(--bg);
       color: var(--text);
       font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-x: hidden;
     }
     button, input, textarea, select { font: inherit; }
     button { cursor: pointer; }
-    .shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
+    .shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; max-width: 100%; }
     .sidebar {
       position: sticky; top: 0; height: 100vh;
       border-right: 1px solid var(--line);
-      background: rgba(11,13,18,.92);
+      background: color-mix(in srgb, var(--bg) 94%, transparent);
       padding: 22px 14px;
       display: flex; flex-direction: column;
       backdrop-filter: blur(16px);
@@ -55,15 +73,15 @@
       width:100%; height:43px; border-radius:9px; padding:0 11px;
       text-align:left;
     }
-    .nav button:hover { background:#151922; color:#dfe5ef; }
-    .nav button.active { background:#1a201f; color:var(--green); }
+    .nav button:hover { background:var(--panel-2); color:var(--text); }
+    .nav button.active { background:color-mix(in srgb, var(--green) 12%, var(--panel)); color:var(--green); }
     .nav-icon { width:18px; text-align:center; opacity:.95; }
     .side-status { margin-top:auto; border-top:1px solid var(--line); padding:17px 8px 2px; }
     .status-row { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:12px; }
     .live { color:var(--green); display:flex; gap:7px; align-items:center; }
     .live::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green); }
 
-    main { min-width:0; padding:28px 32px 40px; }
+    main { min-width:0; max-width:100%; overflow-x:hidden; padding:28px 32px 40px; }
     .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
     h1 { margin:0; font-size:24px; letter-spacing:-.035em; }
     .top-actions { display:flex; align-items:center; gap:9px; }
@@ -72,16 +90,17 @@
       height:38px; border-radius:8px; padding:0 12px;
       display:inline-flex; align-items:center; justify-content:center; gap:8px;
     }
-    .btn:hover { border-color:#394050; background:#171b24; }
+    .btn:hover { border-color:#778190; background:var(--panel-2); }
     .btn.primary { border-color:transparent; background:var(--green); color:#09130e; font-weight:700; }
     .btn.primary:hover { background:#68e0a9; }
     .btn:disabled { opacity:.55; cursor:not-allowed; }
+    .theme-toggle { min-width:40px; padding:0 10px; }
 
     .view { display:none; }
     .view.active { display:block; }
     .grid-4 { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-bottom:16px; }
     .card {
-      background:rgba(17,20,27,.88);
+      background:var(--panel);
       border:1px solid var(--line); border-radius:12px;
     }
     .metric { padding:17px; min-height:104px; }
@@ -95,7 +114,7 @@
     .search-box { position:relative; }
     .search-box input, .field input, .field textarea, .field select {
       width:100%; border:1px solid var(--line); border-radius:8px;
-      background:#0d1016; color:var(--text); outline:none;
+      background:var(--input); color:var(--text); outline:none;
     }
     .search-box input { height:44px; padding:0 42px 0 13px; }
     .field input, .field select { height:42px; padding:0 11px; }
@@ -103,11 +122,11 @@
     input:focus, textarea:focus, select:focus { border-color:#3e7c61; box-shadow:0 0 0 3px rgba(86,215,154,.07); }
     .search-box .icon { position:absolute; right:14px; top:12px; color:var(--muted); }
 
-    .table { width:100%; border-collapse:collapse; }
-    .table th { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; text-align:left; font-weight:650; padding:10px 12px; border-bottom:1px solid var(--line); }
-    .table td { padding:12px; border-bottom:1px solid rgba(36,41,54,.72); font-size:13px; }
+    .table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    .table th { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; text-align:left; font-weight:650; padding:10px 12px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+    .table td { padding:12px; border-bottom:1px solid rgba(36,41,54,.72); font-size:13px; overflow-wrap:anywhere; }
     .table tr:last-child td { border-bottom:0; }
-    .tag { display:inline-flex; align-items:center; height:24px; border-radius:99px; padding:0 8px; background:#1a1f29; color:#bdc5d3; font-size:11px; }
+    .tag { display:inline-flex; align-items:center; height:24px; border-radius:99px; padding:0 8px; background:var(--panel-2); color:var(--muted); font-size:11px; }
     .tag.green { background:rgba(86,215,154,.11); color:var(--green); }
     .tag.orange { background:rgba(244,184,96,.11); color:var(--orange); }
     .tag.danger { background:rgba(255,125,135,.11); color:var(--danger); }
@@ -116,16 +135,16 @@
     .chat { display:flex; flex-direction:column; min-height:0; }
     .messages { flex:1; overflow:auto; padding:8px 20px 18px; }
     .message { display:flex; gap:10px; margin:16px 0; }
-    .avatar { flex:0 0 31px; height:31px; border-radius:8px; display:grid; place-items:center; background:#202631; font-size:12px; }
+    .avatar { flex:0 0 31px; height:31px; border-radius:8px; display:grid; place-items:center; background:var(--panel-2); font-size:12px; }
     .message.user .avatar { background:var(--green); color:#09130e; }
-    .message-body { max-width:760px; line-height:1.6; font-size:14px; padding-top:4px; white-space:pre-wrap; }
+    .message-body { min-width:0; max-width:760px; line-height:1.6; font-size:14px; padding-top:4px; white-space:pre-wrap; overflow-wrap:anywhere; }
     .message-meta { color:var(--muted); font-size:10px; margin-bottom:3px; }
     .composer { display:flex; gap:8px; border-top:1px solid var(--line); padding:14px 18px 4px; }
-    .composer textarea { flex:1; height:48px; max-height:120px; resize:none; border:1px solid var(--line); border-radius:9px; background:#0d1016; color:var(--text); padding:13px 12px; outline:none; }
+    .composer textarea { flex:1; min-width:0; height:48px; max-height:120px; resize:none; border:1px solid var(--line); border-radius:9px; background:var(--input); color:var(--text); padding:13px 12px; outline:none; }
     .send { width:48px; height:48px; border:0; border-radius:9px; background:var(--green); color:#09130e; font-size:18px; }
     .quick-panel { padding:14px; }
     .quick-panel h3 { font-size:12px; margin:4px 0 10px; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; }
-    .prompt-chip { display:block; width:100%; border:1px solid var(--line); background:#151922; color:#dce2ec; text-align:left; border-radius:8px; padding:9px 10px; margin-bottom:7px; font-size:12px; }
+    .prompt-chip { display:block; width:100%; border:1px solid var(--line); background:var(--panel-2); color:var(--text); text-align:left; border-radius:8px; padding:9px 10px; margin-bottom:7px; font-size:12px; }
     .prompt-chip:hover { border-color:#3e7c61; }
 
     .engine-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
@@ -139,7 +158,31 @@
     .tool-form { padding:16px; }
     .field { margin-bottom:11px; }
     .field label { display:block; color:var(--muted); font-size:11px; margin-bottom:6px; }
-    .tool-output { border:1px solid var(--line); background:#0d1016; border-radius:8px; min-height:44px; padding:10px; color:#dfe5ef; font-size:13px; }
+    .tool-output { border:1px solid var(--line); background:var(--input); border-radius:8px; min-height:44px; padding:10px; color:var(--text); font-size:13px; }
+
+    .result-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .result-card { min-width:0; padding:13px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+    .result-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+    .result-card h3 { margin:0; font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+    .result-card p { margin:8px 0; color:var(--muted); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+    .result-card-meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .result-select { width:18px; height:18px; accent-color:var(--green); flex:0 0 auto; }
+    .search-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0; flex-wrap:wrap; }
+    .telegram-note { color:var(--muted); font-size:12px; line-height:1.5; }
+    .engine-details { display:grid; gap:7px; color:var(--muted); font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
+    .engine-details strong { color:var(--text); font-weight:600; }
+    .engine-card .btn { margin-top:14px; }
+    .engine-result { margin-top:14px; padding:14px; overflow-wrap:anywhere; }
+    .engine-result pre { margin:10px 0 0; max-height:260px; overflow:auto; white-space:pre-wrap; font-size:12px; color:var(--text); }
+    .loading-dots { display:inline-flex; gap:4px; padding:8px 0; }
+    .loading-dots i { width:6px; height:6px; border-radius:50%; background:var(--muted); animation:pulse 1s infinite ease-in-out; }
+    .loading-dots i:nth-child(2) { animation-delay:.15s; }
+    .loading-dots i:nth-child(3) { animation-delay:.3s; }
+    @keyframes pulse { 0%,80%,100% { opacity:.3; transform:translateY(0); } 40% { opacity:1; transform:translateY(-3px); } }
+    :root[data-theme="light"] body { background:radial-gradient(circle at 75% -10%, rgba(23,132,85,.07), transparent 28rem),var(--bg); }
+    :root[data-theme="light"] .sidebar { background:rgba(243,245,248,.94); }
+    :root[data-theme="light"] .btn.primary { color:#fff; }
+    :root[data-theme="light"] .send { color:#fff; }
 
     .empty { color:var(--muted); text-align:center; padding:32px 12px; }
     @media (max-width: 1050px) {
@@ -148,18 +191,36 @@
     }
     @media (max-width: 760px) {
       .shell { grid-template-columns:1fr; }
-      .sidebar { position:sticky; z-index:10; height:auto; flex-direction:row; align-items:center; border-right:0; border-bottom:1px solid var(--line); padding:8px 10px; }
-      .brand { padding:0 8px 0 0; }
-      .brand span:last-child { display:none; }
-      .nav { flex:1; flex-direction:row; justify-content:flex-end; }
-      .nav button { width:43px; padding:0; justify-content:center; }
+      .sidebar { position:sticky; z-index:10; height:auto; flex-direction:row; flex-wrap:wrap; align-items:center; border-right:0; border-bottom:1px solid var(--line); padding:8px 10px; }
+      .brand { width:100%; padding:0 4px 8px; }
+      .brand span:last-child { display:inline; }
+      .nav { width:100%; flex-direction:row; justify-content:space-between; gap:3px; overflow-x:auto; }
+      .nav button { flex:1 0 40px; width:auto; min-width:40px; padding:0; justify-content:center; }
       .nav button span:last-child { display:none; }
       .side-status { display:none; }
-      main { padding:18px 14px 28px; }
-      .chat-layout { grid-template-columns:1fr; height:calc(100vh - 130px); }
+      main { padding:16px 12px 24px; }
+      .topbar { gap:8px; margin-bottom:16px; }
+      .topbar h1 { font-size:20px; }
+      .top-actions { gap:6px; }
+      .top-actions .btn { padding:0 9px; height:36px; font-size:12px; }
+      .chat-layout { grid-template-columns:minmax(0,1fr); height:calc(100dvh - 205px); min-height:320px; }
       .quick-panel { display:none; }
-      .grid-4, .engine-grid, .tools-grid { grid-template-columns:1fr; }
-      .topbar { align-items:flex-start; }
+      .grid-4 { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      .metric { padding:12px; min-height:94px; }
+      .metric-value { font-size:22px; }
+      .engine-grid, .tools-grid, .result-list { grid-template-columns:minmax(0,1fr); }
+      .panel { padding:13px; }
+      .messages { padding:6px 12px 14px; }
+      .composer { padding:10px 12px 4px; }
+      .table { min-width:560px; }
+      .table-wrap { max-width:100%; overflow-x:auto; }
+    }
+    @media (max-width: 380px) {
+      main { padding-right:9px; padding-left:9px; }
+      .topbar h1 { font-size:18px; }
+      .top-actions .btn { padding:0 7px; }
+      .grid-4 { gap:6px; }
+      .metric { padding:10px; }
     }
   </style>
 </head>
@@ -168,12 +229,12 @@
     <aside class="sidebar">
       <div class="brand"><div class="brand-mark">AI</div><span>My AI Core</span></div>
       <nav class="nav">
-        <button class="active" data-view="dashboard"><span class="nav-icon">⌂</span><span>Overview</span></button>
-        <button data-view="search"><span class="nav-icon">⌕</span><span>Search</span></button>
-        <button data-view="chat"><span class="nav-icon">◇</span><span>Assistant</span></button>
-        <button data-view="engines"><span class="nav-icon">◫</span><span>Engines</span></button>
-        <button data-view="tools"><span class="nav-icon">⌘</span><span>Tools</span></button>
-        <button data-view="jobs"><span class="nav-icon">▤</span><span>Jobs</span></button>
+        <button class="active" data-view="dashboard" aria-label="Overview" title="Overview"><span class="nav-icon">⌂</span><span>Overview</span></button>
+        <button data-view="search" aria-label="Search" title="Search"><span class="nav-icon">⌕</span><span>Search</span></button>
+        <button data-view="chat" aria-label="Assistant" title="Assistant"><span class="nav-icon">◇</span><span>Assistant</span></button>
+        <button data-view="engines" aria-label="Engines" title="Engines"><span class="nav-icon">◫</span><span>Engines</span></button>
+        <button data-view="tools" aria-label="Tools" title="Tools"><span class="nav-icon">⌘</span><span>Tools</span></button>
+        <button data-view="jobs" aria-label="Jobs" title="Jobs"><span class="nav-icon">▤</span><span>Jobs</span></button>
       </nav>
       <div class="side-status">
         <div class="status-row"><span>System status</span><span class="live">Local</span></div>
@@ -184,6 +245,7 @@
         <h1 id="pageTitle">Overview</h1>
         <div class="top-actions">
           <button class="btn" id="refreshBtn">↻ Refresh</button>
+          <button class="btn theme-toggle" id="themeToggle" aria-label="Switch to light mode" title="Switch theme">☀</button>
           <button class="btn primary" data-go="chat">New run</button>
         </div>
       </div>
@@ -203,8 +265,13 @@
 
       <section id="search" class="view">
         <div class="card panel">
-          <div class="panel-head"><div class="panel-title">Local data search</div><span class="tag" id="searchCount">0 results</span></div>
+          <div class="panel-head"><div class="panel-title">Telegram library</div><span class="tag" id="searchCount">0 results</span></div>
           <div class="search-box"><input id="searchInput" placeholder="Search titles, categories, tags, or aliases…"><span class="icon">⌕</span></div>
+          <div class="telegram-note" id="telegramStatus" style="margin-top:10px">Telegram delivery is temporarily disabled.</div>
+          <div class="search-actions" id="searchActions" hidden>
+            <label class="telegram-note"><input id="selectAll" type="checkbox"> Select available</label>
+            <button class="btn primary" id="sendSelected" disabled>Send selected to Telegram</button>
+          </div>
           <div id="searchResults" style="margin-top:14px"></div>
         </div>
       </section>
@@ -212,7 +279,7 @@
       <section id="chat" class="view">
         <div class="chat-layout">
           <div class="card chat">
-            <div class="messages" id="messages">
+            <div class="messages" id="messages" aria-live="polite">
               <div class="message assistant">
                 <div class="avatar">AI</div>
                 <div><div class="message-meta">My AI Core</div><div class="message-body">Ready. Ask about local data or run an offline tool.</div></div>
@@ -236,9 +303,14 @@
 
       <section id="engines" class="view">
         <div class="card panel" style="margin-bottom:12px">
-          <div class="search-box"><input id="enginePrompt" placeholder="Enter a request to run across an engine…"></div>
+          <div class="panel-title" style="margin-bottom:10px">Run an engine</div>
+          <div class="search-box"><input id="enginePrompt" placeholder="Enter a request…"></div>
         </div>
         <div class="engine-grid" id="engineGrid"><div class="empty">Loading engines…</div></div>
+        <div class="card engine-result" id="engineResult" hidden aria-live="polite">
+          <div class="panel-title" id="engineResultTitle">Engine result</div>
+          <pre id="engineResultBody"></pre>
+        </div>
       </section>
 
       <section id="tools" class="view">
@@ -287,6 +359,12 @@
   </div>
 
   <script>
+    const launchParams = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+    if (launchParams.has("tgWebAppData")) {
+      document.write('<script src="https://telegram.org/js/telegram-web-app.js?57"><\/script>');
+    }
+  </script>
+  <script>
     const titles = {
       dashboard: "Overview", search: "Local Search", chat: "Assistant",
       engines: "Engine runner", tools: "Tool console", jobs: "AI Jobs"
@@ -300,6 +378,22 @@
       $("#pageTitle").textContent = titles[name] || name;
       history.replaceState(null, "", "#" + name);
     }
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const light = theme === "light";
+      $("#themeToggle").textContent = light ? "☾" : "☀";
+      $("#themeToggle").title = light ? "Switch to night mode" : "Switch to light mode";
+      $("#themeToggle").setAttribute("aria-label", $("#themeToggle").title);
+      try { localStorage.setItem("my-ai-core-theme", theme); } catch {}
+    }
+
+    let savedTheme = "dark";
+    try { savedTheme = localStorage.getItem("my-ai-core-theme") || "dark"; } catch {}
+    setTheme(savedTheme === "light" ? "light" : "dark");
+    $("#themeToggle").addEventListener("click", () => {
+      setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+    });
 
     $$(".nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
     $$("[data-go]").forEach(b => b.addEventListener("click", () => showView(b.dataset.go)));
@@ -345,32 +439,142 @@
     }
 
     function jobsTable(jobs) {
-      return `<table class="table"><thead><tr><th>Job ID</th><th>Prompt / Result</th><th>Status</th><th>Engine</th></tr></thead><tbody>${jobs.map(job =>
+      return `<div class="table-wrap"><table class="table"><thead><tr><th>Job ID</th><th>Prompt / Result</th><th>Status</th><th>Engine</th></tr></thead><tbody>${jobs.map(job =>
         `<tr><td><code>${esc(job.job_id || "—")}</code></td><td>${esc(job.answer || job.result || "Processing")}</td><td>${statusTag(job.status)}</td><td>${esc(job.engine || "—")}</td></tr>`
-      ).join("")}</tbody></table>`;
+      ).join("")}</tbody></table></div>`;
     }
 
     let searchTimer;
+    let currentSearchItems = [];
+    const selectedItems = new Set();
+    const telegramApp = window.Telegram && window.Telegram.WebApp;
+    let telegramDeliveryEnabled = false;
+    if (telegramApp) {
+      telegramApp.ready();
+      telegramApp.expand();
+    }
+    api("/api/telegram_send").then(data => {
+      telegramDeliveryEnabled = data.enabled;
+      if (!telegramDeliveryEnabled) {
+        $("#telegramStatus").textContent = data.message;
+      } else if (telegramApp && telegramApp.initData) {
+        const telegramUser = telegramApp.initDataUnsafe && telegramApp.initDataUnsafe.user;
+        $("#telegramStatus").textContent = telegramUser
+          ? "Connected to Telegram as " + [telegramUser.first_name, telegramUser.last_name].filter(Boolean).join(" ") + "."
+          : "Telegram session connected. Select items to send the original messages.";
+      } else {
+        $("#telegramStatus").textContent = "Open this page from the Telegram bot to send selected original messages.";
+      }
+      renderSearchResults(currentSearchItems);
+      updateSelectionControls();
+    }).catch(() => {
+      $("#telegramStatus").textContent = "Telegram delivery status is unavailable and remains disabled.";
+      updateSelectionControls();
+    });
+
+    function canSelectItem(item) {
+      return telegramDeliveryEnabled && item.has_telegram_source && item.access_granted && String(item.status || "").toLowerCase() === "active";
+    }
+
+    function updateSelectionControls() {
+      const readyItems = currentSearchItems.filter(canSelectItem);
+      const selectedCount = selectedItems.size;
+      $("#searchActions").hidden = !currentSearchItems.length;
+      $("#selectAll").checked = readyItems.length > 0 && readyItems.every(item => selectedItems.has(item.item_id));
+      $("#selectAll").disabled = readyItems.length === 0;
+      $("#sendSelected").disabled = !telegramDeliveryEnabled || !telegramApp?.initData || selectedCount === 0;
+      $("#sendSelected").textContent = selectedCount ? `Send ${selectedCount} selected to Telegram` : "Send selected to Telegram";
+      if (telegramDeliveryEnabled && !telegramApp?.initData && currentSearchItems.length) {
+        $("#telegramStatus").textContent = "Selection is available here, but open this page from the Telegram bot to send original messages.";
+      }
+    }
+
+    function renderSearchResults(items) {
+      currentSearchItems = items;
+      if (!items.length) {
+        $("#searchActions").hidden = true;
+        $("#searchResults").innerHTML = '<div class="empty">No matching items found</div>';
+        return;
+      }
+      $("#searchResults").innerHTML = `<div class="result-list">${items.map(item => {
+        const available = canSelectItem(item);
+        const checked = selectedItems.has(item.item_id) ? "checked" : "";
+        return `<article class="result-card">
+          <div class="result-card-top">
+            <div>
+              <h3>${esc(item.title || item.item_id)}</h3>
+              <p>${esc(item.description || "")}</p>
+            </div>
+            <input class="result-select" type="checkbox" aria-label="Select ${esc(item.title || item.item_id)}" data-select-item="${esc(item.item_id)}" ${available ? "" : "disabled"} ${checked}>
+          </div>
+          <div class="result-card-meta">
+            <span class="tag">${esc(item.category || "Uncategorized")}</span>
+            <span class="tag">${esc(item.file_type || "item")}</span>
+            ${!telegramDeliveryEnabled ? '<span class="tag orange">Delivery paused</span>' : available ? '<span class="tag green">Telegram ready</span>' : '<span class="tag orange">Telegram source missing</span>'}
+          </div>
+          ${item.tags && item.tags.length ? `<p>${item.tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join(" ")}</p>` : ""}
+        </article>`;
+      }).join("")}</div>`;
+      $$("[data-select-item]").forEach(input => input.addEventListener("change", () => {
+        if (input.checked) selectedItems.add(input.dataset.selectItem);
+        else selectedItems.delete(input.dataset.selectItem);
+        updateSelectionControls();
+      }));
+      updateSelectionControls();
+    }
+
     async function runSearch() {
       const query = $("#searchInput").value.trim();
       $("#searchResults").innerHTML = '<div class="empty">Searching…</div>';
       try {
         const data = await api("/api/search?q=" + encodeURIComponent(query));
         $("#searchCount").textContent = data.count + " result" + (data.count === 1 ? "" : "s");
-        if (!data.items.length) {
-          $("#searchResults").innerHTML = '<div class="empty">No matching local data found</div>';
-          return;
-        }
-        $("#searchResults").innerHTML = `<table class="table"><thead><tr><th>Item</th><th>Category</th><th>File</th><th>Status</th></tr></thead><tbody>${data.items.map(item =>
-          `<tr><td><strong>${esc(item.title)}</strong><div style="color:var(--muted);font-size:11px;margin-top:3px">${esc(item.description)}</div></td><td>${esc(item.category)}</td><td><code>${esc(item.file_name)}</code></td><td>${item.access_granted ? '<span class="tag green">Granted</span>' : '<span class="tag">Restricted</span>'}</td></tr>`
-        ).join("")}</tbody></table>`;
+        renderSearchResults(data.items);
       } catch (error) {
+        $("#searchActions").hidden = true;
         $("#searchResults").innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
       }
     }
     $("#searchInput").addEventListener("input", () => {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(runSearch, 220);
+    });
+    $("#selectAll").addEventListener("change", () => {
+      currentSearchItems.forEach(item => {
+        if (!canSelectItem(item)) return;
+        if ($("#selectAll").checked) selectedItems.add(item.item_id);
+        else selectedItems.delete(item.item_id);
+      });
+      renderSearchResults(currentSearchItems);
+    });
+
+    $("#sendSelected").addEventListener("click", async () => {
+      if (!telegramApp?.initData || !selectedItems.size) return;
+      const button = $("#sendSelected");
+      button.disabled = true;
+      button.textContent = "Sending to Telegram…";
+      $("#telegramStatus").textContent = "Sending the original Telegram messages…";
+      try {
+        const data = await api("/api/telegram_send", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            init_data: telegramApp.initData,
+            item_ids: [...selectedItems]
+          })
+        });
+        const failures = data.results.filter(result => !result.sent);
+        $("#telegramStatus").textContent = `${data.sent} item(s) sent to your Telegram chat.` +
+          (failures.length ? ` ${failures.length} item(s) could not be sent: ${failures.map(item => item.error).join(" ")}` : "");
+        if (!failures.length) {
+          selectedItems.clear();
+          renderSearchResults(currentSearchItems);
+        }
+      } catch (error) {
+        $("#telegramStatus").textContent = error.message;
+      } finally {
+        updateSelectionControls();
+      }
     });
 
     function appendMessage(role, text, meta) {
@@ -380,6 +584,13 @@
       div.innerHTML = `<div class="avatar">${role === "user" ? "YO" : "AI"}</div><div><div class="message-meta">${esc(meta || (role === "user" ? "You" : "My AI Core"))}</div><div class="message-body">${esc(text)}</div></div>`;
       messages.appendChild(div);
       messages.scrollTop = messages.scrollHeight;
+      return div;
+    }
+
+    function appendLoadingMessage() {
+      const div = appendMessage("assistant", "", "Choosing the best engine…");
+      div.querySelector(".message-body").innerHTML = '<span class="loading-dots" aria-label="Loading"><i></i><i></i><i></i></span>';
+      return div;
     }
 
     async function sendChat() {
@@ -390,15 +601,20 @@
       appendMessage("user", prompt, "You");
       const send = $("#sendBtn");
       send.disabled = true;
+      const pending = appendLoadingMessage();
       try {
         const data = await api("/api/chat", {
           method: "POST",
           headers: {"Content-Type":"application/json"},
           body: JSON.stringify({prompt})
         });
-        appendMessage("assistant", data.answer || data.result || "No response", data.engine || data.intent || "My AI Core");
+        pending.querySelector(".message-meta").textContent = data.tool_used
+          ? "Auto · tool: " + data.tool_used
+          : "Auto · " + (data.engine || data.intent || "My AI Core");
+        pending.querySelector(".message-body").textContent = data.answer || data.result || "No response";
       } catch (error) {
-        appendMessage("assistant", error.message, "Error");
+        pending.querySelector(".message-meta").textContent = "Error";
+        pending.querySelector(".message-body").textContent = error.message;
       } finally {
         send.disabled = false;
       }
@@ -414,7 +630,13 @@
         $("#engineGrid").innerHTML = data.engines.map(engine => `
           <div class="card engine-card">
             <div class="engine-card-head"><div class="engine-name">${esc(engine.name)}</div>${engine.enabled ? '<span class="tag green">Enabled</span>' : '<span class="tag">Disabled</span>'}</div>
-            <div class="engine-desc">${engine.name === "tools_caller" ? "Dispatches allow-listed calculator, text, date, and conversion tools." : "Processes requests through the " + esc(engine.name) + " engine module."}</div>
+            <div class="engine-desc">${esc(engine.description)}</div>
+            <div class="engine-details">
+              <div><strong>Version</strong> · ${esc(engine.version)}</div>
+              <div><strong>Input</strong> · ${esc(engine.input)}</div>
+              <div><strong>Output</strong> · ${esc(engine.output)}</div>
+              <div><strong>Capabilities</strong> · ${engine.capabilities.map(esc).join(", ")}</div>
+            </div>
             <button class="btn" data-engine="${esc(engine.name)}" ${engine.enabled ? "" : "disabled"}>Run engine</button>
           </div>
         `).join("");
@@ -427,24 +649,27 @@
     async function runEngine(name) {
       const prompt = $("#enginePrompt").value.trim();
       if (!prompt) { $("#enginePrompt").focus(); return; }
-      const card = $(`[data-engine="${name}"]`);
-      card.disabled = true;
+      const button = $(`[data-engine="${name}"]`);
+      button.disabled = true;
+      const originalLabel = button.textContent;
+      button.textContent = "Running…";
+      $("#engineResult").hidden = false;
+      $("#engineResultTitle").textContent = name + " · Running";
+      $("#engineResultBody").textContent = "Please wait…";
       try {
         const data = await api("/api/engines", {
           method:"POST", headers:{"Content-Type":"application/json"},
           body:JSON.stringify({engine:name, request:prompt})
         });
-        appendGlobalResult(name, JSON.stringify(data.result, null, 2));
+        $("#engineResultTitle").textContent = name + " · Result";
+        $("#engineResultBody").textContent = JSON.stringify(data.result, null, 2);
       } catch (error) {
-        appendGlobalResult(name, error.message);
-      } finally { card.disabled = false; }
-    }
-
-    function appendGlobalResult(name, text) {
-      const old = $("#enginePrompt").value;
-      $("#enginePrompt").value = "";
-      alert(name + " engine result:\n\n" + text);
-      $("#enginePrompt").value = old;
+        $("#engineResultTitle").textContent = name + " · Error";
+        $("#engineResultBody").textContent = error.message;
+      } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
     }
 
     async function runChatForTool(prompt, outputId) {
