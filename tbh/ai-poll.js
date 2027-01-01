@@ -90,7 +90,8 @@ for (const [key, job] of Object.entries(all || {})) {
       continue;
     }
 
-    if (!result || result.job_id !== job.job_id || !["COMPLETED", "FAILED"].includes(result.status)) {
+    const resultStatus = String(result && result.status || "").toUpperCase();
+    if (!result || result.job_id !== job.job_id || !["COMPLETED", "FAILED"].includes(resultStatus)) {
       job.status = "DELIVERY_FAILED";
       job.last_error = "Invalid or mismatched GitHub result.";
       await db.bot.set(key, job);
@@ -98,7 +99,7 @@ for (const [key, job] of Object.entries(all || {})) {
       continue;
     }
 
-    if (result.status === "FAILED") {
+    if (resultStatus === "FAILED") {
       job.status = "FAILED";
       job.last_error = result.error && result.error.message ? result.error.message : "GitHub worker failed.";
       await db.bot.set(key, job);
@@ -108,7 +109,8 @@ for (const [key, job] of Object.entries(all || {})) {
     }
 
     const maxOutput = Number(process.env.AI_MAX_OUTPUT || 3500);
-    const answer = String(result.result || "").slice(0, maxOutput);
+    const resultText = String(result.result || result.answer || "");
+    const answer = resultText.slice(0, maxOutput);
     if (!answer) {
       job.status = "DELIVERY_FAILED";
       job.last_error = "GitHub result was empty.";
@@ -119,7 +121,7 @@ for (const [key, job] of Object.entries(all || {})) {
 
     const telegramResult = await Api.sendMessage({
       chat_id: job.chat_id,
-      text: answer + (String(result.result || "").length > maxOutput ? "\n\n[Result shortened. Job: " + job.job_id + "]" : "")
+      text: answer + (resultText.length > maxOutput ? "\n\n[Result shortened. Job: " + job.job_id + "]" : "")
     });
     if (telegramResult && telegramResult.ok === false) {
       throw new Error(telegramResult.description || "Telegram rejected the message.");

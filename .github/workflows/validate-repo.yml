@@ -10,6 +10,11 @@ on:
       - "config/**"
       - "data/**"
       - "scripts/validate_repo_json.mjs"
+      - "ai/**"
+      - "tests/**"
+      - "tbh/**"
+      - ".github/workflows/ai-worker.yml"
+      - ".github/workflows/validate-repo.yml"
   workflow_dispatch:
 
 permissions:
@@ -37,3 +42,7 @@ jobs:
               for (const f of files) if (fs.existsSync(f)) JSON.parse(fs.readFileSync(f, "utf8"));
             '
           fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v

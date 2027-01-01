@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
 from ai.engine import answer
+from ai.worker import build_output, validate_job_id
 
 class CoreTests(unittest.TestCase):
     def test_greeting(self):
@@ -94,6 +95,23 @@ class CoreTests(unittest.TestCase):
 
         self.assertIn("testable predictions", result["answer"])
         self.assertEqual(result["engine"], "offline-knowledge")
+
+    def test_worker_result_matches_polling_contract(self):
+        output = build_output("job_example123", {"answer": "50", "engine": "offline"})
+
+        self.assertEqual(output["status"], "COMPLETED")
+        self.assertEqual(output["answer"], "50")
+        self.assertEqual(output["result"], "50")
+
+    def test_worker_preserves_failed_status(self):
+        output = build_output("job_example123", {"success": False, "error": "failed"})
+
+        self.assertEqual(output["status"], "FAILED")
+
+    def test_worker_rejects_unsafe_job_ids(self):
+        for job_id in ("../escape", "short", "bad/id", None):
+            with self.subTest(job_id=job_id), self.assertRaises(ValueError):
+                validate_job_id(job_id)
 
 if __name__ == "__main__":
     unittest.main()
