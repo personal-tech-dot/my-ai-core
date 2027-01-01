@@ -1,5 +1,20 @@
 {
   "version": "1.0",
   "type": "telegram_indexer_config",
-  "sources": []
+  "sources": [
+    {
+      "chat_id": "-1003452551277",
+      "category": "Technology",
+      "tags": [],
+      "enabled": true,
+      "access_granted": true
+    },
+    {
+      "chat_id": "-1003953115392",
+      "category": "Technology",
+      "tags": [],
+      "enabled": true,
+      "access_granted": true
+    }
+  ]
 }
