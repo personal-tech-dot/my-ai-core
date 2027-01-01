@@ -42,18 +42,7 @@ jobs:
             export AI_PROMPT="$INPUT_PROMPT"
             export AI_CHAT_ID="$INPUT_CHAT_ID"
           fi
-          if [ -f ai/worker.py ]; then
-            python -u ai/worker.py
-          else
-            python -u - <<'PY'
-import json, os, datetime
-job_id = os.environ.get("AI_JOB_ID") or "job_unknown"
-prompt = (os.environ.get("AI_PROMPT") or "").strip()
-os.makedirs("data/jobs", exist_ok=True)
-with open(f"data/jobs/{job_id}.json", "w", encoding="utf-8") as f:
-    json.dump({"job_id": job_id, "status": "completed", "prompt": prompt, "answer": f"Received: {prompt}", "completed_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}, f, indent=2, ensure_ascii=False)
-PY
-          fi
+          python -u ai/worker.py
       - if: github.event_name == 'repository_dispatch' && secrets.TBH_CALLBACK_URL != ''
         env:
           CALLBACK_URL: ${{ secrets.TBH_CALLBACK_URL }}
@@ -73,4 +62,17 @@ PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/jobs/
-          if ! git diff --cached --quiet; then git commit -m "Save AI job result" && git push; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Save AI job result"
+            git fetch origin "$GITHUB_REF"
+            git rebase FETCH_HEAD
+            for attempt in 1 2 3; do
+              if git push origin "HEAD:$GITHUB_REF"; then
+                exit 0
+              fi
+              git fetch origin "$GITHUB_REF"
+              git rebase FETCH_HEAD
+              sleep "$attempt"
+            done
+            exit 1
+          fi

@@ -36,12 +36,16 @@ On success the response body is the raw JSON document:
 ```json
 {
   "job_id": "job_example123",
-  "status": "completed",
+  "status": "COMPLETED",
   "created_at": "2026-01-01T00:00:00+00:00",
+  "completed_at": "2026-01-01T00:00:00+00:00",
   "answer": "50",
+  "result": "50",
   "engine": "rule-based-v1"
 }
 ```
+
+Job IDs must contain 8-80 letters, numbers, underscores, or hyphens. `status` is `COMPLETED` or `FAILED`; `answer` and `result` contain the same response text for client compatibility.
 
 A 404 means the result file is not present yet, or the workflow failed before committing it. Inspect Actions runs for failure details.
 

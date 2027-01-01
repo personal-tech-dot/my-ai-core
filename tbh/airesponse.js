@@ -17,8 +17,10 @@ try {
   if (!r.ok) return Bot.sendMessage("GitHub result error: HTTP " + r.status);
   const data = typeof r.data === "string" ? JSON.parse(r.data) : r.data;
   if (!data || data.job_id !== id) return Bot.sendMessage("Invalid result received from GitHub.");
-  if (data.status !== "COMPLETED") return Bot.sendMessage("GitHub job status: " + data.status + (data.error ? "\n" + data.error.message : ""));
-  const sent = await Api.sendMessage({ chat_id: job.chat_id, text: String(data.result || "").slice(0, Number(process.env.AI_MAX_OUTPUT || 3500)) });
+  const status = String(data.status || "").toUpperCase();
+  if (status !== "COMPLETED") return Bot.sendMessage("GitHub job status: " + data.status + (data.error ? "\n" + data.error.message : ""));
+  const result = String(data.result || data.answer || "");
+  const sent = await Api.sendMessage({ chat_id: job.chat_id, text: result.slice(0, Number(process.env.AI_MAX_OUTPUT || 3500)) });
   if (sent && sent.ok === false) throw new Error(sent.description || "Telegram rejected the message.");
   job.status = "DELIVERED";
   job.delivered = true;
