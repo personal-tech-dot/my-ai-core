@@ -4,7 +4,7 @@ name: 09 Deploy WebApp to GitHub Pages
 on:
   push:
     branches: [main]
-    paths: ["webapp/**"]
+    paths: ["web app/**"]
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,6 @@ jobs:
           fetch-depth: 1
       - uses: actions/setup-pages@v4
       - uses: actions/upload-pages-artifact@v3
-        with: { path: "webapp" }
+        with: { path: "web app" }
       - id: deployment
         uses: actions/deploy-pages@v4

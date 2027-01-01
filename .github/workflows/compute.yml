@@ -1,0 +1,72 @@
+name: Compute Request
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: Unique request identifier
+        required: true
+        type: string
+      operation:
+        description: Allowed computation
+        required: true
+        type: choice
+        options:
+          - sum
+          - mean
+          - sort_numbers
+          - text_stats
+      payload_json:
+        description: JSON input for the selected operation
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  compute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate request identifier
+        env:
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$REQUEST_ID" =~ ^[A-Za-z0-9_-]{8,64}$ ]]; then
+            echo "Invalid request_id."
+            exit 1
+          fi
+      - name: Run computation
+        env:
+          REQUEST_ID: ${{ inputs.request_id }}
+          OPERATION: ${{ inputs.operation }}
+          PAYLOAD_JSON: ${{ inputs.payload_json }}
+        run: node script/compute.mjs
+      - name: Commit result
+        env:
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "runtime/results/${REQUEST_ID}.json"
+          git commit -m "Save computation result"
+          git fetch origin "$GITHUB_REF"
+          git rebase FETCH_HEAD
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:$GITHUB_REF"; then
+              exit 0
+            fi
+            git fetch origin "$GITHUB_REF"
+            git rebase FETCH_HEAD
+            sleep "$attempt"
+          done
+          exit 1
