@@ -1,7 +1,23 @@
-
 {
   "version": "1.0",
   "type": "temporary_index",
+
+  "aliases": {
+    "ai": "EXP001",
+    "ai technology": "EXP001",
+    "artificial intelligence": "EXP001",
+    "machine learning": "EXP001",
+    "နည်းပညာ": "EXP001",
+
+    "dna": "EXP002",
+    "dna research": "EXP002",
+    "genetics": "EXP002",
+    "genome": "EXP002",
+    "science": "EXP002",
+    "မျိုးဗီဇ": "EXP002",
+    "သုတေသန": "EXP002"
+  },
+
   "items": [
     {
       "item_id": "EXP001",
