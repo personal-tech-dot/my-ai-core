@@ -98,6 +98,33 @@ Expected arithmetic test:
 
 Expected answer: `50`
 
+## Web dashboard
+
+The repository includes a Vercel-ready dashboard at `public/index.html` with:
+
+- local data search
+- assistant chat using `ai.engine.answer()`
+- direct engine runner
+- calculator, text, percentage, and transform tools
+- local job history
+- optional GitHub Actions job dispatch
+
+### Deploy to Vercel
+
+1. Import the GitHub repository in Vercel.
+2. Leave the framework preset and build command as-is.
+3. Add these environment variables for job dispatch:
+
+| Name | Value |
+|---|---|
+| `GITHUB_TOKEN` | Fine-grained PAT with Actions: read and write |
+| `GITHUB_OWNER` | Repository owner |
+| `GITHUB_REPO` | Repository name |
+| `GITHUB_BRANCH` | `main` |
+
+The data search, assistant, engine runner, and tools work without GitHub credentials.
+Job dispatch is disabled until the GitHub variables are configured.
+
 ## Important async behavior
 
 GitHub Actions is not a permanent web server. `/ai` only dispatches a workflow and returns a job ID. `/airesult` checks the committed result file. If it is not ready yet, wait and check again.

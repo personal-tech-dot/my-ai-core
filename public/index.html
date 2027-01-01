@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My AI Core</title>
+  <meta name="description" content="Offline AI engine dashboard">
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #11141b;
+      --panel-2: #151922;
+      --line: #242936;
+      --text: #f4f6fb;
+      --muted: #969dab;
+      --green: #56d79a;
+      --green-2: #2ab87b;
+      --blue: #7ba7ff;
+      --orange: #f4b860;
+      --danger: #ff7d87;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 75% -10%, rgba(86,215,154,.08), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh;
+      border-right: 1px solid var(--line);
+      background: rgba(11,13,18,.92);
+      padding: 22px 14px;
+      display: flex; flex-direction: column;
+      backdrop-filter: blur(16px);
+    }
+    .brand { display:flex; align-items:center; gap:10px; padding: 3px 8px 25px; font-weight: 750; letter-spacing:-.02em; }
+    .brand-mark {
+      width: 34px; height:34px; border-radius:10px;
+      display:grid; place-items:center;
+      background: linear-gradient(145deg, #66dfa7, #2a9f70);
+      color:#07130d; font-size:15px;
+      box-shadow: 0 8px 24px rgba(86,215,154,.12);
+    }
+    .nav { display:flex; flex-direction:column; gap:5px; }
+    .nav button {
+      border:0; color:var(--muted); background:transparent;
+      display:flex; align-items:center; gap:11px;
+      width:100%; height:43px; border-radius:9px; padding:0 11px;
+      text-align:left;
+    }
+    .nav button:hover { background:#151922; color:#dfe5ef; }
+    .nav button.active { background:#1a201f; color:var(--green); }
+    .nav-icon { width:18px; text-align:center; opacity:.95; }
+    .side-status { margin-top:auto; border-top:1px solid var(--line); padding:17px 8px 2px; }
+    .status-row { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:12px; }
+    .live { color:var(--green); display:flex; gap:7px; align-items:center; }
+    .live::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green); }
+
+    main { min-width:0; padding:28px 32px 40px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+    h1 { margin:0; font-size:24px; letter-spacing:-.035em; }
+    .top-actions { display:flex; align-items:center; gap:9px; }
+    .btn {
+      border:1px solid var(--line); background:var(--panel); color:var(--text);
+      height:38px; border-radius:8px; padding:0 12px;
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    }
+    .btn:hover { border-color:#394050; background:#171b24; }
+    .btn.primary { border-color:transparent; background:var(--green); color:#09130e; font-weight:700; }
+    .btn.primary:hover { background:#68e0a9; }
+    .btn:disabled { opacity:.55; cursor:not-allowed; }
+
+    .view { display:none; }
+    .view.active { display:block; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+    .card {
+      background:rgba(17,20,27,.88);
+      border:1px solid var(--line); border-radius:12px;
+    }
+    .metric { padding:17px; min-height:104px; }
+    .metric-label { color:var(--muted); font-size:12px; margin-bottom:10px; }
+    .metric-value { font-size:25px; font-weight:740; letter-spacing:-.04em; }
+    .metric-foot { color:var(--muted); font-size:11px; margin-top:8px; }
+
+    .panel { padding:18px; }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .panel-title { font-size:14px; font-weight:700; }
+    .search-box { position:relative; }
+    .search-box input, .field input, .field textarea, .field select {
+      width:100%; border:1px solid var(--line); border-radius:8px;
+      background:#0d1016; color:var(--text); outline:none;
+    }
+    .search-box input { height:44px; padding:0 42px 0 13px; }
+    .field input, .field select { height:42px; padding:0 11px; }
+    .field textarea { min-height:96px; resize:vertical; padding:10px 11px; }
+    input:focus, textarea:focus, select:focus { border-color:#3e7c61; box-shadow:0 0 0 3px rgba(86,215,154,.07); }
+    .search-box .icon { position:absolute; right:14px; top:12px; color:var(--muted); }
+
+    .table { width:100%; border-collapse:collapse; }
+    .table th { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; text-align:left; font-weight:650; padding:10px 12px; border-bottom:1px solid var(--line); }
+    .table td { padding:12px; border-bottom:1px solid rgba(36,41,54,.72); font-size:13px; }
+    .table tr:last-child td { border-bottom:0; }
+    .tag { display:inline-flex; align-items:center; height:24px; border-radius:99px; padding:0 8px; background:#1a1f29; color:#bdc5d3; font-size:11px; }
+    .tag.green { background:rgba(86,215,154,.11); color:var(--green); }
+    .tag.orange { background:rgba(244,184,96,.11); color:var(--orange); }
+    .tag.danger { background:rgba(255,125,135,.11); color:var(--danger); }
+
+    .chat-layout { display:grid; grid-template-columns:minmax(0,1fr) 290px; gap:16px; height:calc(100vh - 150px); min-height:560px; }
+    .chat { display:flex; flex-direction:column; min-height:0; }
+    .messages { flex:1; overflow:auto; padding:8px 20px 18px; }
+    .message { display:flex; gap:10px; margin:16px 0; }
+    .avatar { flex:0 0 31px; height:31px; border-radius:8px; display:grid; place-items:center; background:#202631; font-size:12px; }
+    .message.user .avatar { background:var(--green); color:#09130e; }
+    .message-body { max-width:760px; line-height:1.6; font-size:14px; padding-top:4px; white-space:pre-wrap; }
+    .message-meta { color:var(--muted); font-size:10px; margin-bottom:3px; }
+    .composer { display:flex; gap:8px; border-top:1px solid var(--line); padding:14px 18px 4px; }
+    .composer textarea { flex:1; height:48px; max-height:120px; resize:none; border:1px solid var(--line); border-radius:9px; background:#0d1016; color:var(--text); padding:13px 12px; outline:none; }
+    .send { width:48px; height:48px; border:0; border-radius:9px; background:var(--green); color:#09130e; font-size:18px; }
+    .quick-panel { padding:14px; }
+    .quick-panel h3 { font-size:12px; margin:4px 0 10px; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; }
+    .prompt-chip { display:block; width:100%; border:1px solid var(--line); background:#151922; color:#dce2ec; text-align:left; border-radius:8px; padding:9px 10px; margin-bottom:7px; font-size:12px; }
+    .prompt-chip:hover { border-color:#3e7c61; }
+
+    .engine-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .engine-card { padding:16px; }
+    .engine-card-head { display:flex; align-items:center; justify-content:space-between; }
+    .engine-name { font-weight:700; font-size:14px; }
+    .engine-desc { color:var(--muted); font-size:12px; min-height:40px; margin:10px 0 14px; line-height:1.5; }
+    .engine-card .btn { width:100%; }
+
+    .tools-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .tool-form { padding:16px; }
+    .field { margin-bottom:11px; }
+    .field label { display:block; color:var(--muted); font-size:11px; margin-bottom:6px; }
+    .tool-output { border:1px solid var(--line); background:#0d1016; border-radius:8px; min-height:44px; padding:10px; color:#dfe5ef; font-size:13px; }
+
+    .empty { color:var(--muted); text-align:center; padding:32px 12px; }
+    @media (max-width: 1050px) {
+      .grid-4 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .engine-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width: 760px) {
+      .shell { grid-template-columns:1fr; }
+      .sidebar { position:sticky; z-index:10; height:auto; flex-direction:row; align-items:center; border-right:0; border-bottom:1px solid var(--line); padding:8px 10px; }
+      .brand { padding:0 8px 0 0; }
+      .brand span:last-child { display:none; }
+      .nav { flex:1; flex-direction:row; justify-content:flex-end; }
+      .nav button { width:43px; padding:0; justify-content:center; }
+      .nav button span:last-child { display:none; }
+      .side-status { display:none; }
+      main { padding:18px 14px 28px; }
+      .chat-layout { grid-template-columns:1fr; height:calc(100vh - 130px); }
+      .quick-panel { display:none; }
+      .grid-4, .engine-grid, .tools-grid { grid-template-columns:1fr; }
+      .topbar { align-items:flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">AI</div><span>My AI Core</span></div>
+      <nav class="nav">
+        <button class="active" data-view="dashboard"><span class="nav-icon">⌂</span><span>Overview</span></button>
+        <button data-view="search"><span class="nav-icon">⌕</span><span>Search</span></button>
+        <button data-view="chat"><span class="nav-icon">◇</span><span>Assistant</span></button>
+        <button data-view="engines"><span class="nav-icon">◫</span><span>Engines</span></button>
+        <button data-view="tools"><span class="nav-icon">⌘</span><span>Tools</span></button>
+        <button data-view="jobs"><span class="nav-icon">▤</span><span>Jobs</span></button>
+      </nav>
+      <div class="side-status">
+        <div class="status-row"><span>System status</span><span class="live">Local</span></div>
+      </div>
+    </aside>
+    <main>
+      <div class="topbar">
+        <h1 id="pageTitle">Overview</h1>
+        <div class="top-actions">
+          <button class="btn" id="refreshBtn">↻ Refresh</button>
+          <button class="btn primary" data-go="chat">New run</button>
+        </div>
+      </div>
+
+      <section id="dashboard" class="view active">
+        <div class="grid-4">
+          <div class="card metric"><div class="metric-label">Local engines</div><div class="metric-value" id="engineCount">—</div><div class="metric-foot">Configured modules</div></div>
+          <div class="card metric"><div class="metric-label">Indexed items</div><div class="metric-value" id="itemCount">—</div><div class="metric-foot">Available in local index</div></div>
+          <div class="card metric"><div class="metric-label">Recent jobs</div><div class="metric-value" id="jobCount">—</div><div class="metric-foot">Result files committed</div></div>
+          <div class="card metric"><div class="metric-label">Tools</div><div class="metric-value">8</div><div class="metric-foot">Offline allow-listed tools</div></div>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><div class="panel-title">Recent activity</div><button class="btn" data-go="jobs">View all</button></div>
+          <div id="recentJobs"><div class="empty">Loading jobs…</div></div>
+        </div>
+      </section>
+
+      <section id="search" class="view">
+        <div class="card panel">
+          <div class="panel-head"><div class="panel-title">Local data search</div><span class="tag" id="searchCount">0 results</span></div>
+          <div class="search-box"><input id="searchInput" placeholder="Search titles, categories, tags, or aliases…"><span class="icon">⌕</span></div>
+          <div id="searchResults" style="margin-top:14px"></div>
+        </div>
+      </section>
+
+      <section id="chat" class="view">
+        <div class="chat-layout">
+          <div class="card chat">
+            <div class="messages" id="messages">
+              <div class="message assistant">
+                <div class="avatar">AI</div>
+                <div><div class="message-meta">My AI Core</div><div class="message-body">Ready. Ask about local data or run an offline tool.</div></div>
+              </div>
+            </div>
+            <div class="composer">
+              <textarea id="chatInput" placeholder="Ask a question or enter a tool command…"></textarea>
+              <button class="send" id="sendBtn" title="Send">↑</button>
+            </div>
+          </div>
+          <aside class="card quick-panel">
+            <h3>Quick prompts</h3>
+            <button class="prompt-chip" data-prompt="tools">List available tools</button>
+            <button class="prompt-chip" data-prompt="calculate 25 times 4">Calculate 25 × 4</button>
+            <button class="prompt-chip" data-prompt="what is 15% of 200">Calculate 15% of 200</button>
+            <button class="prompt-chip" data-prompt="convert 5 km to mi">Convert 5 km to mi</button>
+            <button class="prompt-chip" data-prompt="days between 2027-01-01 and 2027-01-10">Days between dates</button>
+          </aside>
+        </div>
+      </section>
+
+      <section id="engines" class="view">
+        <div class="card panel" style="margin-bottom:12px">
+          <div class="search-box"><input id="enginePrompt" placeholder="Enter a request to run across an engine…"></div>
+        </div>
+        <div class="engine-grid" id="engineGrid"><div class="empty">Loading engines…</div></div>
+      </section>
+
+      <section id="tools" class="view">
+        <div class="tools-grid">
+          <div class="card tool-form">
+            <div class="panel-title">Calculator</div>
+            <div class="field" style="margin-top:12px"><label>Expression</label><input id="calcInput" value="(25 + 5) * 4"></div>
+            <button class="btn primary" id="calcBtn" style="width:100%">Calculate</button>
+            <div class="tool-output" id="calcOut" style="margin-top:10px">—</div>
+          </div>
+          <div class="card tool-form">
+            <div class="panel-title">Text statistics</div>
+            <div class="field" style="margin-top:12px"><label>Text</label><textarea id="textInput">Hello world from my-ai-core</textarea></div>
+            <button class="btn primary" id="textBtn" style="width:100%">Analyze text</button>
+            <div class="tool-output" id="textOut" style="margin-top:10px">—</div>
+          </div>
+          <div class="card tool-form">
+            <div class="panel-title">Percentage</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">
+              <div class="field"><label>Percent</label><input id="percentInput" type="number" value="15"></div>
+              <div class="field"><label>Value</label><input id="percentValue" type="number" value="200"></div>
+            </div>
+            <button class="btn primary" id="percentBtn" style="width:100%">Calculate</button>
+            <div class="tool-output" id="percentOut" style="margin-top:10px">—</div>
+          </div>
+          <div class="card tool-form">
+            <div class="panel-title">Text transform</div>
+            <div class="field" style="margin-top:12px"><label>Text</label><input id="transformInput" value="Hello World"></div>
+            <div class="field"><label>Operation</label><select id="transformOp"><option value="uppercase">Uppercase</option><option value="lowercase">Lowercase</option></select></div>
+            <button class="btn primary" id="transformBtn" style="width:100%">Transform</button>
+            <div class="tool-output" id="transformOut" style="margin-top:10px">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="jobs" class="view">
+        <div class="card panel">
+          <div class="panel-head">
+            <div class="panel-title">AI jobs</div>
+            <button class="btn primary" id="dispatchBtn">Dispatch job</button>
+          </div>
+          <div id="jobsList"><div class="empty">Loading jobs…</div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const titles = {
+      dashboard: "Overview", search: "Local Search", chat: "Assistant",
+      engines: "Engine runner", tools: "Tool console", jobs: "AI Jobs"
+    };
+    const $ = (s) => document.querySelector(s);
+    const $$ = (s) => [...document.querySelectorAll(s)];
+
+    function showView(name) {
+      $$(".view").forEach(v => v.classList.toggle("active", v.id === name));
+      $$(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+      $("#pageTitle").textContent = titles[name] || name;
+      history.replaceState(null, "", "#" + name);
+    }
+
+    $$(".nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+    $$("[data-go]").forEach(b => b.addEventListener("click", () => showView(b.dataset.go)));
+    $$("[data-prompt]").forEach(b => b.addEventListener("click", () => {
+      $("#chatInput").value = b.dataset.prompt;
+      sendChat();
+    }));
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, options);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function statusTag(status) {
+      const s = String(status || "").toUpperCase();
+      if (s === "COMPLETED" || s === "SUCCESS") return '<span class="tag green">Completed</span>';
+      if (s === "FAILED") return '<span class="tag danger">Failed</span>';
+      return '<span class="tag orange">' + (status || "Queued") + '</span>';
+    }
+
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;" }[c]));
+    }
+
+    async function loadOverview() {
+      try {
+        const [search, engines, jobs] = await Promise.all([
+          api("/api/search"),
+          api("/api/engines"),
+          api("/api/jobs")
+        ]);
+        $("#itemCount").textContent = search.count;
+        $("#engineCount").textContent = engines.engines.filter(e => e.enabled).length;
+        $("#jobCount").textContent = jobs.count;
+        const recent = jobs.jobs.slice(0, 6);
+        $("#recentJobs").innerHTML = recent.length ? jobsTable(recent) : '<div class="empty">No job results yet</div>';
+        $("#jobsList").innerHTML = recent.length ? jobsTable(jobs.jobs) : '<div class="empty">No job results yet</div>';
+      } catch (error) {
+        $("#recentJobs").innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+      }
+    }
+
+    function jobsTable(jobs) {
+      return `<table class="table"><thead><tr><th>Job ID</th><th>Prompt / Result</th><th>Status</th><th>Engine</th></tr></thead><tbody>${jobs.map(job =>
+        `<tr><td><code>${esc(job.job_id || "—")}</code></td><td>${esc(job.answer || job.result || "Processing")}</td><td>${statusTag(job.status)}</td><td>${esc(job.engine || "—")}</td></tr>`
+      ).join("")}</tbody></table>`;
+    }
+
+    let searchTimer;
+    async function runSearch() {
+      const query = $("#searchInput").value.trim();
+      $("#searchResults").innerHTML = '<div class="empty">Searching…</div>';
+      try {
+        const data = await api("/api/search?q=" + encodeURIComponent(query));
+        $("#searchCount").textContent = data.count + " result" + (data.count === 1 ? "" : "s");
+        if (!data.items.length) {
+          $("#searchResults").innerHTML = '<div class="empty">No matching local data found</div>';
+          return;
+        }
+        $("#searchResults").innerHTML = `<table class="table"><thead><tr><th>Item</th><th>Category</th><th>File</th><th>Status</th></tr></thead><tbody>${data.items.map(item =>
+          `<tr><td><strong>${esc(item.title)}</strong><div style="color:var(--muted);font-size:11px;margin-top:3px">${esc(item.description)}</div></td><td>${esc(item.category)}</td><td><code>${esc(item.file_name)}</code></td><td>${item.access_granted ? '<span class="tag green">Granted</span>' : '<span class="tag">Restricted</span>'}</td></tr>`
+        ).join("")}</tbody></table>`;
+      } catch (error) {
+        $("#searchResults").innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+      }
+    }
+    $("#searchInput").addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(runSearch, 220);
+    });
+
+    function appendMessage(role, text, meta) {
+      const messages = $("#messages");
+      const div = document.createElement("div");
+      div.className = "message " + role;
+      div.innerHTML = `<div class="avatar">${role === "user" ? "YO" : "AI"}</div><div><div class="message-meta">${esc(meta || (role === "user" ? "You" : "My AI Core"))}</div><div class="message-body">${esc(text)}</div></div>`;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function sendChat() {
+      const input = $("#chatInput");
+      const prompt = input.value.trim();
+      if (!prompt) return;
+      input.value = "";
+      appendMessage("user", prompt, "You");
+      const send = $("#sendBtn");
+      send.disabled = true;
+      try {
+        const data = await api("/api/chat", {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({prompt})
+        });
+        appendMessage("assistant", data.answer || data.result || "No response", data.engine || data.intent || "My AI Core");
+      } catch (error) {
+        appendMessage("assistant", error.message, "Error");
+      } finally {
+        send.disabled = false;
+      }
+    }
+    $("#sendBtn").addEventListener("click", sendChat);
+    $("#chatInput").addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); }
+    });
+
+    async function loadEngines() {
+      try {
+        const data = await api("/api/engines");
+        $("#engineGrid").innerHTML = data.engines.map(engine => `
+          <div class="card engine-card">
+            <div class="engine-card-head"><div class="engine-name">${esc(engine.name)}</div>${engine.enabled ? '<span class="tag green">Enabled</span>' : '<span class="tag">Disabled</span>'}</div>
+            <div class="engine-desc">${engine.name === "tools_caller" ? "Dispatches allow-listed calculator, text, date, and conversion tools." : "Processes requests through the " + esc(engine.name) + " engine module."}</div>
+            <button class="btn" data-engine="${esc(engine.name)}" ${engine.enabled ? "" : "disabled"}>Run engine</button>
+          </div>
+        `).join("");
+        $$("[data-engine]").forEach(button => button.addEventListener("click", () => runEngine(button.dataset.engine)));
+      } catch (error) {
+        $("#engineGrid").innerHTML = '<div class="empty">' + esc(error.message) + '</div>';
+      }
+    }
+
+    async function runEngine(name) {
+      const prompt = $("#enginePrompt").value.trim();
+      if (!prompt) { $("#enginePrompt").focus(); return; }
+      const card = $(`[data-engine="${name}"]`);
+      card.disabled = true;
+      try {
+        const data = await api("/api/engines", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({engine:name, request:prompt})
+        });
+        appendGlobalResult(name, JSON.stringify(data.result, null, 2));
+      } catch (error) {
+        appendGlobalResult(name, error.message);
+      } finally { card.disabled = false; }
+    }
+
+    function appendGlobalResult(name, text) {
+      const old = $("#enginePrompt").value;
+      $("#enginePrompt").value = "";
+      alert(name + " engine result:\n\n" + text);
+      $("#enginePrompt").value = old;
+    }
+
+    async function runChatForTool(prompt, outputId) {
+      try {
+        const data = await api("/api/chat", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({prompt})
+        });
+        $("#" + outputId).textContent = data.answer || "Done";
+      } catch (error) { $("#" + outputId).textContent = error.message; }
+    }
+
+    $("#calcBtn").addEventListener("click", () => runChatForTool("calculate " + $("#calcInput").value, "calcOut"));
+    $("#textBtn").addEventListener("click", () => runChatForTool("count words: " + $("#textInput").value, "textOut"));
+    $("#percentBtn").addEventListener("click", () => runChatForTool("what is " + $("#percentInput").value + "% of " + $("#percentValue").value, "percentOut"));
+    $("#transformBtn").addEventListener("click", () => runChatForTool($("#transformOp").value + ": " + $("#transformInput").value, "transformOut"));
+
+    $("#dispatchBtn").addEventListener("click", async () => {
+      const prompt = window.prompt("Prompt for the GitHub Actions worker:");
+      if (!prompt) return;
+      const button = $("#dispatchBtn");
+      button.disabled = true;
+      try {
+        const data = await api("/api/jobs", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({prompt})
+        });
+        alert("Job dispatched: " + data.job_id);
+        await loadOverview();
+      } catch (error) { alert(error.message); }
+      finally { button.disabled = false; }
+    });
+
+    $("#refreshBtn").addEventListener("click", async () => {
+      await Promise.all([loadOverview(), loadEngines()]);
+      runSearch();
+    });
+
+    const initial = location.hash.slice(1);
+    if (titles[initial]) showView(initial);
+    loadOverview();
+    loadEngines();
+    runSearch();
+  </script>
+</body>
+</html>
