@@ -26,6 +26,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - id: dispatch
         env:
           EVENT_NAME: ${{ github.event.action }}
@@ -59,8 +62,31 @@ jobs:
               const id = String(payload.item_id || "");
               if (id) {
                 const i = indexDoc.items.findIndex(x => String(x.item_id) === id);
-                const entry = { item_id: id, media_type: String(payload.type || "document"), file_reference: String(payload.file_ref || ""), title: String(payload.title || id), updated_at: now };
-                if (i >= 0) indexDoc.items[i] = { ...indexDoc.items[i], ...entry }; else indexDoc.items.push(entry);
+                const entry = {
+                  item_id: id,
+                  title: String(payload.title || id),
+                  description: "",
+                  category: "General",
+                  file_name: String(payload.file_ref || ""),
+                  file_type: String(payload.type || "document"),
+                  telegram_chat_id: null,
+                  telegram_message_id: null,
+                  thumbnail: "",
+                  tags: [],
+                  access_granted: true,
+                  status: "active",
+                  is_demo: false,
+                  created_at: now
+                };
+                if (i >= 0) {
+                  const existing = { ...indexDoc.items[i], ...entry };
+                  delete existing.media_type;
+                  delete existing.file_reference;
+                  delete existing.updated_at;
+                  indexDoc.items[i] = existing;
+                } else {
+                  indexDoc.items.push(entry);
+                }
               }
             } else if (eventName === "index_del_media") {
               indexDoc.items = indexDoc.items.filter(x => String(x.item_id) !== String(payload.item_id || ""));
@@ -70,8 +96,20 @@ jobs:
             } else if (eventName === "db-sync-trigger") {
               writeJson("data/sync_meta.json", { last_sync: now, triggered_by: payload.triggered_by || "bot" });
             }
-            writeJson("data/users.json", usersDoc); writeJson("data/index_data.json", indexDoc); writeJson("data/transactions.json", txDoc);
+            writeJson("data/users.json", usersDoc);
+            writeJson("data/index_data.json", indexDoc);
+            writeJson("data/transactions.json", txDoc);
           '
+      - if: steps.dispatch.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from api.index_data import validate_index, write_index
+          with open("data/index_data.json", "r", encoding="utf-8") as source:
+              index = validate_index(json.load(source))
+          write_index(".", index)
+          PY
       - if: secrets.TBH_CALLBACK_URL != ''
         env:
           CALLBACK_URL: ${{ secrets.TBH_CALLBACK_URL }}
@@ -87,5 +125,5 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
+          git add data/ index/ tags/
           if ! git diff --cached --quiet; then git commit -m "chore(dispatch): apply ${{ github.event.action }}" && git push; fi

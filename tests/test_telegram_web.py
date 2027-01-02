@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen as http_urlopen
 
 from ai.engines.tools.engine import TOOL_REGISTRY
 from api.engines import ENGINES
-from api.index_data import IndexDataError, read_index, validate_index
+from api.index_data import IndexDataError, read_index, validate_index, write_index
 from api.search import handler as SearchHandler
 from api.telegram_send import delivery_enabled, handler as TelegramSendHandler, validate_init_data
 
@@ -92,6 +92,22 @@ class TelegramWebTests(unittest.TestCase):
             self.assertIn("telegram_chat_id", item)
             self.assertIn("telegram_message_id", item)
             self.assertNotIn("file_reference", item)
+
+    def test_split_index_layout_round_trips_without_changing_legacy_index(self):
+        repository_root = Path(__file__).resolve().parents[1]
+        legacy = read_index(repository_root)
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            (root / "data").mkdir()
+            write_index(root, legacy)
+            split = read_index(root)
+
+            self.assertEqual(split, legacy)
+            self.assertTrue((root / "index" / "index.json").exists())
+            self.assertTrue((root / "index" / "files.json").exists())
+            self.assertTrue((root / "index" / "documents.json").exists())
+            self.assertTrue((root / "index" / "metadata.json").exists())
+            self.assertTrue((root / "tags" / "aliases.json").exists())
 
     def test_index_rejects_partial_or_dangling_telegram_references(self):
         index = json.loads(FIXTURE_INDEX.read_text(encoding="utf-8"))

@@ -137,9 +137,10 @@ The index stores searchable metadata and `telegram_chat_id` /
 `telegram_message_id` references, not the original Telegram content. Populate those
 IDs from the source messages before an item can be selected for delivery. The included
 sample items intentionally have null Telegram references.
-The live index format is defined in `schemas/telegram-reference-index.schema.json`;
-the API validates IDs, aliases, item fields, and matching chat/message references when
-loading `data/index_data.json`.
+The live split index format is stored under `index/` and `tags/`; `config/schema.json`
+mirrors the reference schema in `schemas/telegram-reference-index.schema.json`.
+`data/index_data.json` remains a compatibility mirror. The API validates IDs, aliases,
+item fields, and matching chat/message references when loading the split layout.
 
 ### Scheduled Telegram auto-indexer
 

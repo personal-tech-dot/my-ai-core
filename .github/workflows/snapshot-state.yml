@@ -24,6 +24,9 @@ jobs:
           DATE_TAG=$(date -u +%Y-%m-%d)
           cp data/users.json "data/snapshots/users_${DATE_TAG}.json" 2>/dev/null || true
           cp data/index_data.json "data/snapshots/index_data_${DATE_TAG}.json" 2>/dev/null || true
+          mkdir -p "data/snapshots/index_${DATE_TAG}" "data/snapshots/tags_${DATE_TAG}"
+          cp index/*.json "data/snapshots/index_${DATE_TAG}/" 2>/dev/null || true
+          cp tags/*.json "data/snapshots/tags_${DATE_TAG}/" 2>/dev/null || true
       - if: always() && steps.snap.outcome == 'success'
         run: |
           set -e

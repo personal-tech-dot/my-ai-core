@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/index_data.json data/telegram_indexer_state.json
+          git add index/ tags/ config/schema.json data/index_data.json data/telegram_indexer_state.json
           if git diff --cached --quiet; then
             exit 0
           fi
