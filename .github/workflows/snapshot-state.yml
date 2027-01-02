@@ -1,4 +1,3 @@
-# 07-snapshot-state.yml
 name: 07 Snapshot State Backup
 
 on:
@@ -6,31 +5,53 @@ on:
     - cron: "0 2 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: snapshot-state-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - id: snap
+
+      - name: Build snapshot archive
         run: |
           set -euo pipefail
-          mkdir -p data/snapshots
           DATE_TAG=$(date -u +%Y-%m-%d)
-          cp data/users.json "data/snapshots/users_${DATE_TAG}.json" 2>/dev/null || true
-          cp data/index_data.json "data/snapshots/index_data_${DATE_TAG}.json" 2>/dev/null || true
-          mkdir -p "data/snapshots/index_${DATE_TAG}" "data/snapshots/tags_${DATE_TAG}"
-          cp index/*.json "data/snapshots/index_${DATE_TAG}/" 2>/dev/null || true
-          cp tags/*.json "data/snapshots/tags_${DATE_TAG}/" 2>/dev/null || true
-      - if: always() && steps.snap.outcome == 'success'
-        run: |
-          set -e
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/snapshots/
-          if ! git diff --cached --quiet; then git commit -m "chore(snapshot): state backup $(date -u +%Y-%m-%d)" && git push; fi
+          STAGE_DIR="/tmp/snapshot_${DATE_TAG}"
+          OUT_DIR="/tmp/snapshot_artifacts"
+          mkdir -p "$STAGE_DIR/index" "$STAGE_DIR/tags" "$OUT_DIR"
+
+          for f in data/users.json data/index_data.json; do
+            if [ -f "$f" ]; then
+              cp "$f" "$STAGE_DIR/"
+            else
+              echo "::warning::Missing optional source file: $f"
+            fi
+          done
+
+          shopt -s nullglob
+          index_files=(index/*.json)
+          tag_files=(tags/*.json)
+          ((${#index_files[@]} > 0)) && cp "${index_files[@]}" "$STAGE_DIR/index/"
+          ((${#tag_files[@]} > 0)) && cp "${tag_files[@]}" "$STAGE_DIR/tags/"
+
+          tar -czf "${OUT_DIR}/snapshot_${DATE_TAG}.tar.gz" -C "$STAGE_DIR" .
+          echo "ARCHIVE_PATH=${OUT_DIR}/snapshot_${DATE_TAG}.tar.gz" >> "$GITHUB_ENV"
+          echo "ARCHIVE_NAME=snapshot-${DATE_TAG}" >> "$GITHUB_ENV"
+
+      - name: Upload snapshot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVE_NAME }}
+          path: ${{ env.ARCHIVE_PATH }}
+          retention-days: 30
+          if-no-files-found: error
