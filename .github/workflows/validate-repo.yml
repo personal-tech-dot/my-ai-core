@@ -38,7 +38,7 @@ jobs:
           else
             node -e '
               const fs = require("fs");
-              const files = ["config/settings.json", "data/roles.json", "data/users.json", "data/index_data.json", "data/transactions.json", "data/jobs.json"];
+              const files = ["config/settings.json", "config/schema.json", "index/index.json", "index/files.json", "index/documents.json", "index/metadata.json", "tags/tags.json", "tags/categories.json", "tags/keywords.json", "tags/aliases.json", "data/roles.json", "data/users.json", "data/index_data.json", "data/transactions.json", "data/jobs.json"];
               for (const f of files) if (fs.existsSync(f)) JSON.parse(fs.readFileSync(f, "utf8"));
             '
           fi

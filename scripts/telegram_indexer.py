@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from api.index_data import read_index, validate_index
+from api.index_data import read_index, validate_index, write_index
 
 
 CONFIG_PATH = ROOT / "config" / "telegram-indexer.json"
@@ -330,7 +330,7 @@ def run(discover_only=False):
     index = read_index(ROOT)
     updated_index, updated_state, indexed_count = apply_updates(index, _read_json(CONFIG_PATH), state, updates)
     if indexed_count:
-        _write_json(INDEX_PATH, updated_index)
+        write_index(ROOT, updated_index)
     _write_json(STATE_PATH, updated_state)
     print(
         f"Processed {len(updates)} Telegram update(s); "

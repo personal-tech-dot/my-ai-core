@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "item_id": "EXP001",
+      "title": "Sample AI Technology",
+      "description": "Example AI technology media entry",
+      "telegram_chat_id": null,
+      "telegram_message_id": null,
+      "access_granted": true,
+      "status": "active",
+      "is_demo": true,
+      "created_at": "2027-01-01T00:00:00Z"
+    },
+    {
+      "item_id": "EXP002",
+      "title": "Sample DNA Research",
+      "description": "Example DNA research media entry",
+      "telegram_chat_id": null,
+      "telegram_message_id": null,
+      "access_granted": true,
+      "status": "active",
+      "is_demo": true,
+      "created_at": "2027-01-01T00:00:00Z"
+    },
+    {
+      "item_id": "TG_n1003452551277_34",
+      "title": "photo_34",
+      "description": "",
+      "telegram_chat_id": -1003452551277,
+      "telegram_message_id": 34,
+      "access_granted": true,
+      "status": "active",
+      "is_demo": false,
+      "created_at": "2027-01-01T23:34:52Z"
+    },
+    {
+      "item_id": "TG_n1003452551277_35",
+      "title": "အနမ်းကျိန်စာသင့် စုန်းမလေး ",
+      "description": "အနမ်းကျိန်စာသင့် စုန်းမလေး Sleeping for a Thousand Years အပိုင်း(၄၈,၄၉,၅၀) Translation - DOD Dao Of Donghua မှဘာသာပြန်တင်ဆက်သည်။",
+      "telegram_chat_id": -1003452551277,
+      "telegram_message_id": 35,
+      "access_granted": true,
+      "status": "active",
+      "is_demo": false,
+      "created_at": "2027-01-01T23:35:06Z"
+    }
+  ]
+}

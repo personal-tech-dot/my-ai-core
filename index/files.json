@@ -1,0 +1,28 @@
+{
+  "files": [
+    {
+      "item_id": "EXP001",
+      "file_name": "sample_ai.mp4",
+      "file_type": "video",
+      "thumbnail": ""
+    },
+    {
+      "item_id": "EXP002",
+      "file_name": "sample_dna.pdf",
+      "file_type": "document",
+      "thumbnail": ""
+    },
+    {
+      "item_id": "TG_n1003452551277_34",
+      "file_name": "photo_34",
+      "file_type": "photo",
+      "thumbnail": ""
+    },
+    {
+      "item_id": "TG_n1003452551277_35",
+      "file_name": "အနမ်းကျိန်စာ 48+49+50.mp4",
+      "file_type": "video",
+      "thumbnail": ""
+    }
+  ]
+}
